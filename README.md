@@ -51,7 +51,7 @@ Chrome 可能优先聚焦地址栏，点击页面搜索框即可使用页内搜�
 1. 下载并解压本仓库，或克隆：
 
    ```bash
-   git clone https://github.com/你的用户名/你的仓库名.git
+   git clone https://github.com/E13v3n-Li/tab-harbor.git
    ```
 
 2. 在 Chrome 中打开 `chrome://extensions`。
