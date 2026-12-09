@@ -13,10 +13,7 @@
   <script src="theme-palettes.js"></script>
   <script src="theme-startup.js"></script>
 
-  <!-- New-tab focus workaround: must run before dashboard scripts. On a fresh
-       Ctrl+T tab Chrome pins focus to the address bar; a one-time self
-       navigation (?focus=1) turns the page into a navigated page so the
-       search field can claim focus. See focus-redirect.js. -->
+  <!-- Fresh new tabs keep the native URL. Only legacy focus URLs need recovery. -->
   <script src="focus-redirect.js"></script>
 
   <!-- Fetch optional fonts without blocking startup; app.js enables them after mount. -->
@@ -26,6 +23,8 @@
     rel="stylesheet" media="print" id="optionalFonts">
 
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="bookmarks.css">
+  <link rel="stylesheet" href="quotes.css">
 </head>
 
 <body>
@@ -34,6 +33,19 @@
     <div class="group-nav group-nav-wide" id="workspaceTopNav" style="display:none"></div>
 
     <main class="workspace-page is-active" id="homePage" data-workspace-page="home">
+
+    <section class="bookmarks-section" id="bookmarksSection" aria-labelledby="bookmarkHomeTitle" hidden>
+      <div class="section-header bookmark-home-header">
+        <h2 id="bookmarkHomeTitle" data-i18n="bookmarksTitle">Everyday bookmarks</h2>
+        <div class="section-line"></div>
+        <span class="section-count" id="bookmarkHomeCount">0</span>
+        <button class="bookmark-more" type="button" data-bm-action="more" aria-haspopup="dialog"
+          aria-controls="bookmarksDialog" data-i18n="bookmarksMore">More bookmarks</button>
+      </div>
+      <div class="bookmark-home-grid" id="bookmarkHomeList"></div>
+      <p class="bookmark-empty" id="bookmarkHomeEmpty" data-i18n="bookmarksHomeEmpty">Star bookmarks in More bookmarks to keep them here.</p>
+      <p class="bookmark-error" id="bookmarkHomeError" role="alert" hidden></p>
+    </section>
 
     <!-- ================================================================
        MAIN CONTENT AREA — left column for open tabs, right rail for
@@ -61,8 +73,13 @@
             <div class="date" id="dateDisplay"></div>
           </div>
           <div class="hitokoto" id="hitokoto" style="display:none" aria-live="polite" role="note">
-            <span class="hitokoto-text" id="hitokotoText"></span>
-            <span class="hitokoto-from" id="hitokotoFrom"></span>
+            <span class="hitokoto-text" id="hitokotoText" translate="no"></span>
+            <span class="hitokoto-from" id="hitokotoFrom" translate="no"></span>
+            <span class="quote-controls" id="quoteControls">
+              <button type="button" id="quoteNextButton" data-quote-action="next-quote" data-i18n="deskNextQuote">Another quote</button>
+              <button type="button" data-quote-action="settings" aria-haspopup="dialog" aria-controls="quoteSettingsDialog" data-i18n="deskQuoteSettings">Quote settings</button>
+              <span id="quoteStatus" class="quote-status" role="status"></span>
+            </span>
           </div>
           <form class="header-search" id="headerSearchForm">
             <label class="header-search-label" for="headerSearchInput">Search the web</label>
@@ -354,6 +371,85 @@
     </svg>
   </button>
 
+  <dialog class="quote-settings-dialog" id="quoteSettingsDialog" aria-labelledby="quoteSettingsTitle">
+    <div class="quote-settings-header">
+      <h2 id="quoteSettingsTitle" data-i18n="deskSettingsTitle">Quote settings</h2>
+      <button type="button" data-quote-action="close" data-i18n="bookmarksClose">Close</button>
+    </div>
+    <form id="quoteSettingsForm">
+      <fieldset id="quoteSettingsFields">
+        <section class="quote-settings-section" aria-labelledby="deskQuotesTitle">
+          <h3 id="deskQuotesTitle" data-i18n="deskQuotesTitle">Quotes</h3>
+          <label class="quote-checkbox"><input type="checkbox" name="quotesEnabled"><span data-i18n="deskShowQuotes">Show quotes</span></label>
+          <label class="quote-field"><span data-i18n="deskQuoteSource">Source</span>
+            <select name="quoteSource" id="quoteSource">
+              <option value="hitokoto" data-i18n="deskSourceHitokoto">Hitokoto (online)</option>
+              <option value="custom" data-i18n="deskSourceCustom">My quotes (local)</option>
+            </select>
+          </label>
+          <label class="quote-field" id="quoteCategoryField"><span data-i18n="deskQuoteCategory">Category</span>
+            <select name="quoteCategory">
+              <option value="all" data-i18n="deskCategoryAll">All</option>
+              <option value="literature" data-i18n="deskCategoryLiterature">Literature</option>
+              <option value="poetry" data-i18n="deskCategoryPoetry">Poetry</option>
+              <option value="film" data-i18n="deskCategoryFilm">Film &amp; TV</option>
+              <option value="philosophy" data-i18n="deskCategoryPhilosophy">Philosophy</option>
+            </select>
+          </label>
+          <label class="quote-field" id="customQuotesField" hidden><span data-i18n="deskCustomQuotes">One quote per line; optional source after |</span>
+            <textarea name="customQuotes" rows="5" maxlength="20000" data-i18n-placeholder="deskCustomQuotePlaceholder" placeholder="Leave room for the things that matter. | My notes"></textarea>
+          </label>
+          <p class="quote-settings-hint" data-i18n="deskQuoteSourceHint">The original quotes come from Hitokoto (v1.hitokoto.cn). My quotes stay local and make no quote-service requests.</p>
+        </section>
+        <p class="quote-settings-error" id="quoteSettingsStatus" role="alert"></p>
+        <div class="quote-settings-actions">
+          <button type="button" data-quote-action="close" data-i18n="cancelButton">Cancel</button>
+          <button class="quote-settings-save" type="submit" data-i18n="saveButton">Save</button>
+        </div>
+      </fieldset>
+    </form>
+  </dialog>
+
+  <dialog class="bookmarks-dialog" id="bookmarksDialog" aria-labelledby="bookmarkDialogTitle">
+    <div class="bookmark-dialog-header">
+      <div>
+        <h2 id="bookmarkDialogTitle" data-i18n="bookmarksMore">More bookmarks</h2>
+        <p data-i18n="bookmarksDialogHint">Organize Chrome bookmarks. Star the ones you want on your desk.</p>
+      </div>
+      <button type="button" data-bm-action="close" data-i18n="bookmarksClose">Close</button>
+    </div>
+    <div class="bookmark-toolbar">
+      <input id="bookmarkSearch" type="search" autofocus autocomplete="off"
+        data-i18n-placeholder="bookmarksSearch" data-i18n-aria-label="bookmarksSearch"
+        placeholder="Search all bookmarks and folders" aria-controls="bookmarkManagerList">
+      <button id="bookmarkNewFolder" type="button" data-bm-action="new-folder" data-i18n="bookmarksNewFolder">New folder</button>
+      <button id="bookmarkNewLink" type="button" data-bm-action="new-link" data-i18n="bookmarksNewLink">New bookmark</button>
+      <button type="button" data-bm-action="retry" data-i18n="bookmarksRefresh">Refresh</button>
+    </div>
+    <div class="bookmark-browser">
+      <nav class="bookmark-folders" id="bookmarkFolders" data-i18n-aria-label="bookmarksFolders" aria-label="Bookmark folders"></nav>
+      <section class="bookmark-folder-content" aria-labelledby="bookmarkCurrentFolder">
+        <h3 id="bookmarkCurrentFolder"></h3>
+        <div id="bookmarkManagerList"></div>
+      </section>
+    </div>
+    <form class="bookmark-editor" id="bookmarkEditor" hidden>
+      <h3 id="bookmarkEditorTitle"></h3>
+      <fieldset id="bookmarkEditorFields">
+        <label><span data-i18n="bookmarksName">Name</span><input name="title" type="text" required maxlength="1000" autocomplete="off"></label>
+        <label id="bookmarkUrlField"><span data-i18n="bookmarksUrl">Address</span><input name="url" type="text" inputmode="url" required autocomplete="off" spellcheck="false"></label>
+        <label><span data-i18n="bookmarksDestination">Folder</span><select name="parentId" required></select></label>
+        <label class="bookmark-home-checkbox" id="bookmarkPinnedField"><input name="home" type="checkbox"><span data-i18n="bookmarksShowOnHome">Show on the home page</span></label>
+        <p class="bookmark-error" id="bookmarkEditorError" role="alert"></p>
+        <div class="bookmark-editor-actions">
+          <button type="button" data-bm-action="cancel" data-i18n="cancelButton">Cancel</button>
+          <button class="bookmark-save" type="submit" data-i18n="saveButton">Save</button>
+        </div>
+      </fieldset>
+    </form>
+    <p class="bookmark-status" id="bookmarkStatus" role="status" aria-live="polite"></p>
+  </dialog>
+
   <!-- Checked-in defaults + optional local overrides -->
   <script src="config.js"></script>
   <script src="config-loader.js"></script>
@@ -367,6 +463,7 @@
   <script src="list-order.js"></script>
   <script src="background-image.js"></script>
   <script src="i18n.js"></script>
+  <script src="quotes-model.js"></script>
   <script src="ui-helpers.js"></script>
   <script src="tab-url-utils.js"></script>
   <script src="search-suggestions.js"></script>
@@ -386,7 +483,10 @@
   <script src="drawer-manager.js"></script>
   <script src="chrome-tab-groups-import.js"></script>
   <script src="chrome-tab-groups-sync.js"></script>
+  <script src="quotes-manager.js"></script>
   <script src="dashboard-runtime.js"></script>
+  <script src="bookmarks-model.js"></script>
+  <script src="bookmarks-manager.js"></script>
 
   <!-- Main dashboard logic — loads last so the DOM is ready -->
   <script src="app.js"></script>

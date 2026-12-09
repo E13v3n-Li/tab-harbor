@@ -2319,6 +2319,8 @@ async function saveSavedSessionNavDisplayMode(mode) {
 }
 
 globalThis.TabOutThemeControls = {
+  saveThemePreferences,
+  setThemeMenuOpen,
   BACKGROUND_TYPE_ORDER,
   COLOR_SOURCE_ORDER,
   SEARCH_ENGINE_PRESETS,

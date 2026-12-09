@@ -1,9 +1,13 @@
 # Decision: Search-field auto-focus and inline suggestions
 
-> Status: Current — shipped and converged.
+> Status: Revised — native new-tab URLs replace the historical focus redirect.
 > Class: Feature.
 > Owner: `extension/index.html` search header (`headerSearchForm`), `extension/dashboard-runtime.js`, `extension/search-suggestions.js`, `extension/manifest.json`.
 > Supersedes: none (new capability).
+
+## Current startup behavior
+
+Fresh new tabs no longer self-navigate to a focus=1 extension URL. The native manifest override displays the workspace; search focus is best-effort and Chrome may keep the omnibox focused. The historical focus-redirect.js filename now contains only a guard that recovers restored legacy URLs to chrome://newtab/ after checking the current tab has not navigated elsewhere. The historical review table below records the superseded workaround.
 
 ## Problem
 

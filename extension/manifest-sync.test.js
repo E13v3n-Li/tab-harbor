@@ -38,6 +38,11 @@ test('root manifest mirrors extension manifest on permissions array', () => {
   );
 });
 
+test('root and extension request only only the fixed quote host without weather services', () => {
+  assert.deepEqual(rootManifest.host_permissions, extensionManifest.host_permissions);
+  assert.deepEqual(extensionManifest.host_permissions, ['https://v1.hitokoto.cn/*']);
+});
+
 test('root manifest mirrors extension manifest on icon sizes', () => {
   assert.deepEqual(
     Object.keys(rootManifest.icons || {}).sort(),

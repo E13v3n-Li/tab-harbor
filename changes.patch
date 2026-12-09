@@ -1,0 +1,2703 @@
+diff --git a/PRIVACY.md b/PRIVACY.md
+index 8e97dba..9d00141 100644
+--- a/PRIVACY.md
++++ b/PRIVACY.md
+@@ -1,6 +1,6 @@
+ # Privacy Policy for Tab Harbor
+ 
+-Last updated: 2026-05-27
++Last updated: 2026-12-08
+ 
+ Tab Harbor is a Chrome extension that turns the browser new tab page into a calmer workspace for open tabs, quick links, saved reads, and lightweight todos.
+ 
+@@ -22,9 +22,11 @@ Most extension data is stored locally through Chrome extension storage APIs.
+ To provide its core features, Tab Harbor may access the following categories of data:
+ 
+ - Open tab metadata, including tab titles, URLs, and tab state
++- Native Chrome bookmark titles, URLs, folder hierarchy, and the user’s home-page bookmark selections
+ - Quick links created by the user
+ - Saved read-later items created by the user
+ - Todo items created by the user
++- Custom quote text and quote-source preferences stored locally
+ - Theme, transparency, layout, and ordering preferences selected by the user
+ - Clipboard image or SVG content, but only when the user explicitly pastes a custom shortcut icon
+ 
+@@ -37,6 +39,7 @@ Tab Harbor uses the accessed data only to provide the extension’s single purpo
+ - Show and organize the user’s current browser session in the new tab page
+ - Help the user review, group, focus, close, deduplicate, save, and restore tabs
+ - Let the user manage quick links, saved reads, and lightweight todos in one workspace
++- Display online or custom quotes selected by the user
+ - Restore user preferences and layout state when the new tab page is opened again
+ - Let the user paste a custom icon into a shortcut when they explicitly choose to do so
+ 
+@@ -77,6 +80,10 @@ This permission allows Tab Harbor to send the query through the browser’s defa
+ Used only while the user is typing in the built-in search field and the inline suggestion panel is shown.  
+ Tab Harbor reads a bounded list of recently visited pages to suggest them as destinations, alongside open tabs, quick links, and saved sessions. History is read on demand while the user types, filtered in the page, and never stored, exported, or sent anywhere by Tab Harbor. Suggestion-row icons are resolved locally (extension favicon cache, page origin, or a blank icon) — history entries never trigger a request to a third-party favicon service.
+ 
++### `bookmarks`
++
++Used to display the native bookmark tree and let the user create, rename, and move bookmarks and folders. Home-page visibility is stored as bookmark IDs in `chrome.storage.local`; hiding a bookmark from home does not remove it from Chrome. Native bookmarks remain in Chrome's bookmark storage and may be synchronized by Chrome according to the user's browser settings. Tab Harbor does not upload the bookmark tree or include it in configuration exports. Bookmark icons use Chrome's local favicon endpoint.
++
+ ### `clipboardRead`
+ 
+ Used only when the user explicitly pastes an image or SVG into the shortcut editor to create a custom shortcut icon.  
+@@ -96,6 +103,12 @@ Used when the user enables Chrome tab group sync features so the extension can:
+ Used to let Tab Harbor request and display site icons for tabs, saved sessions, and quick shortcuts more reliably.  
+ This may include Chrome’s packaged favicon endpoint, a site’s own `favicon.ico`, or a fallback favicon service when no better icon is available.
+ 
++### Quote service host
++
++The quote feature requests host access only to `v1.hitokoto.cn`. Online requests send the selected category to Hitokoto, omit credentials and referrers, and include ordinary network metadata such as the request IP address. Choosing My quotes uses local text and stops quote-service requests.
++
++Custom quotes, tabs and bookmarks are not sent to the quote provider. Custom text and source preferences are included in user-initiated configuration backups. Upgrading removes retired location settings and caches while preserving custom quotes.
++
+ ## 5. Data storage and retention
+ 
+ Tab Harbor stores extension data locally using Chrome extension storage APIs, primarily `chrome.storage.local`.
+diff --git a/README.md b/README.md
+index e1d129f..8257313 100644
+--- a/README.md
++++ b/README.md
+@@ -18,6 +18,18 @@ Tab Harbor turns Chrome's new tab page into a place where you can keep working.
+ - **Todos stay close, but out of the way.** The drawer lets you create, edit, delete, search, and archive todos without leaving the page.
+ - **It keeps getting calmer without getting heavier.** You can switch themes, tune transparency, adjust text and shortcut size, set a custom background, sleep inactive tabs, and clean duplicate tabs with one click, while everything still stays in `chrome.storage.local` with no backend or account.
+ 
++### Quote settings
++
++Quotes come from Hitokoto. Use **Another quote**, or open **Desk settings → Features → Quote settings** to select a category or **My quotes**. Enter one `Text | Source` per line for local rotation. Existing custom quote settings migrate automatically, and the page uses the saved manual/system theme. See [quote settings](docs/quotes.md).
++
++### Native Chrome bookmarks
++
++Everyday bookmarks appear in a full-width home grid. On first use, up to 12 links directly on the bookmark bar appear here. Open **More bookmarks** and star any bookmark to keep it on the home page; explicit selections have no fixed limit. Unstarring a bookmark only hides it from home. Folders and other bookmarks stay inside More bookmarks.
++
++Browse folders, search titles/URLs/folder paths, create folders or bookmarks, and use **Edit / move** to rename or move items. Changes update Chrome's native bookmarks, and external changes refresh the page. Browser root folders and managed bookmarks are protected. Reload the extension and grant the added bookmarks permission after updating.
++
++Home selections use native bookmark IDs from the current Chrome profile. Configuration backups include these IDs, not the native bookmark tree; use Chrome's own bookmark export for backups or migration between profiles.
++
+ ## 🖼️ Feature Tour
+ 
+ <table>
+@@ -57,7 +69,7 @@ Appearance also offers **local wallpaper colors**, adjustable seed hue, **Defaul
+ 
+ ### Search with a head start
+ 
+-The search field focuses itself whenever the Tab Harbor tab comes to the front, so "new tab → type → Enter" needs no click. Once you start typing, inline suggestions appear drawn from **open tabs, quick links, saved sessions, and your recent history** — pick an open tab to switch to it (Ctrl/Cmd-click opens a duplicate in a new tab), or pick any other suggestion to open it in a new tab. Keyboard arrows, Enter, and Escape work as expected. The panel stays quiet until you type, so the desk never shouts at you.
++Fresh new tabs keep Chrome’s native URL presentation without a focus redirect. Page search still attempts to focus itself, but Chrome may keep keyboard focus in the omnibox; click page search to use it. Once you start typing, inline suggestions appear drawn from **open tabs, quick links, saved sessions, and your recent history** — pick an open tab to switch to it (Ctrl/Cmd-click opens a duplicate in a new tab), or pick any other suggestion to open it in a new tab. Keyboard arrows, Enter, and Escape work as expected. The panel stays quiet until you type, so the desk never shouts at you.
+ 
+ <table>
+   <tr>
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+index 1be2222..41d5e11 100644
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -19,6 +19,20 @@ Tab Harbor 会把 Chrome 的新标签页变成一个可以继续工作的地方
+ - **待办一直在身边，但不会太吵。** 抽屉里可以新建、编辑、删除、搜索和归档待办，不用离开页面。
+ - **它尽量让工作台更安静，但不让系统更重。** 你可以切换主题、调透明度、调整文字和快捷链接大小、换背景图、让不活跃标签进入睡眠，也可以一键清理重复标签页；同时所有数据都还是保存在 `chrome.storage.local`，不需要服务器也不需要账号。
+ 
++### 名言设置
++
++原有名言来自 [一言 Hitokoto](https://developer.hitokoto.cn/sentence/)。在句子下方点击**换一句**，或通过**桌面设置 → 功能 → 名言设置**选择文学、诗词、影视、哲学等分类，也可以改成**我的句子（本地）**。
++
++自定义句库每行一句，使用 `句子 | 出处` 格式，支持省略出处；保存后在本地轮换。已有版本的句库会自动迁移保留，页面使用原先保存的手动／系统主题。详见[名言设置说明](docs/quotes.md)。
++
++### Chrome 书签整理
++
++首页新增“常用书签”：首次显示书签栏最外层的前 12 个链接；在“更多书签”中点亮星标，可以让任意文件夹内的书签显示在首页，数量不限。取消星标只从首页收起，书签仍在原文件夹中。文件夹和其余书签默认收在“更多书签”内。
++
++在“更多书签”中可以浏览文件夹、按名称／网址／所在路径搜索、新建书签或文件夹，以及通过“编辑 / 移动”修改名称、网址和所在文件夹。更改直接写入 Chrome 原生书签，Chrome 中的更改也会更新到页面。系统根文件夹和受管理的书签不可修改。
++
++更新已有安装后，请在 `chrome://extensions` 重新加载扩展并允许新增的书签权限，再重新打开新标签页。首页展示选择保存在当前浏览器配置中；普通配置备份只包含选择的书签 ID，不包含原生书签树，不能替代 Chrome 书签备份，也不适用于跨配置迁移书签。
++
+ ## 🖼️ 功能展示
+ 
+ <table>
+@@ -58,7 +72,7 @@ Tab Harbor 会把标签页整理成更像工作区的结构：**按域名分组
+ 
+ ### 搜索，一上来就有方向
+ 
+-搜索框会在 Tab Harbor 标签页回到前台时自动获得焦点，**新标签 → 输入 → 回车**全程无需点击。开始输入时会出现内联建议，来源包括**打开的标签页、快捷链接、已保存会话和最近的浏览历史**——选中一个打开的标签页会直接切换过去（按住 Ctrl/Cmd 点击会在新标签页打开一份副本），选中其他建议会在新标签页打开。方向键、回车和 Esc 都可以用。面板在你输入之前保持安静，不会打扰桌面。
++新标签页保持 Chrome 原生地址显示，不再跳转到带 `?focus=1` 的扩展地址。页面保留尽力聚焦搜索框的行为；Chrome 可能优先聚焦地址栏，点击页内搜索框即可使用。开始输入时会出现内联建议，来源包括**打开的标签页、快捷链接、已保存会话和最近的浏览历史**——选中一个打开的标签页会直接切换过去（按住 Ctrl/Cmd 点击会在新标签页打开一份副本），选中其他建议会在新标签页打开。方向键、回车和 Esc 都可以用。面板在你输入之前保持安静，不会打扰桌面。
+ 
+ <table>
+   <tr>
+diff --git a/agent-knowledge/README.md b/agent-knowledge/README.md
+index 696eee4..445a7f8 100644
+--- a/agent-knowledge/README.md
++++ b/agent-knowledge/README.md
+@@ -17,6 +17,8 @@
+ 
+ | 文件 | 内容 | 什么时候读 |
+ |---|---|---|
++| `quotes.md` | 名言：在线分类、本地句库、旧设置迁移和缓存 | 改名言功能时 |
++| `bookmarks.md` | Chrome 原生书签：首页常用、更多书签、文件夹整理与权限 | 改书签相关功能时 |
+ | `architecture.md` | 总体架构：模块边界、脚本加载顺序契约、存储键、消息流、运行上下文 | 任何改动之前 |
+ | `chrome-tab-groups.md` | Chrome 标签组子系统：镜像组 vs 用户组、指纹识别、持久化格式、同步流程 | 改 Chrome 组相关功能时 |
+ | `session-restore.md` | 会话恢复子系统：休眠化、窗口钉定、chromeGroupPlans、空白去重豁免 | 改保存/恢复会话时 |
+diff --git a/agent-knowledge/architecture.md b/agent-knowledge/architecture.md
+index e63809b..19ff94d 100644
+--- a/agent-knowledge/architecture.md
++++ b/agent-knowledge/architecture.md
+@@ -12,10 +12,10 @@
+ 
+ ## Dashboard 脚本加载顺序（`index.html`，运行时契约，23 个 script）
+ 
+-> `<head>` 里第一个脚本是 `focus-redirect.js`（`focus=1` 自我重定向 workaround，见决策文档），它必须在任何其它脚本前执行。
++启动主题脚本先于 `focus-redirect.js` 兼容守卫执行；守卫不再强制聚焦跳转，仅恢复旧 `focus=1` 地址。
+ 
+ ```
+-focus-redirect.js —(head 首个)——
++theme-math.js → theme-palettes.js → theme-startup.js → focus-redirect.js —(head)——
+ config.js → config-loader.js → icon-utils.js → session-groups.js → group-order.js
+ → deferred-trigger-position.js → todos-store.js → list-order.js → background-image.js
+ → i18n.js → ui-helpers.js → tab-url-utils.js → search-suggestions.js → tab-sessions.js
+@@ -25,7 +25,7 @@ config.js → config-loader.js → icon-utils.js → session-groups.js → group
+ 
+ 顺序契约要点：
+ - 早期是**纯工具**（config/icon/session-groups/group-order/…），中段是**状态与存储**（tab-sessions/session-manager/theme-controls/config-sync），后段是 **UI 运行时**（drawer/chrome-tab-groups/dashboard-runtime/app）。
+-- `focus-redirect.js` 必须保持 `<head>` 首个脚本——改动它的位置 = 新标签页焦点行为回归。
++- 启动主题之后、dashboard 之前加载旧地址兼容守卫；普通新标签页不发生自跳转。
+ - `dashboard-runtime.js` 是最大的运行时中枢（约 7300 行）；`app.js` 只有 31 行，薄编排。
+ - 改动脚本顺序 = 高风险变更；新增文件必须插入正确依赖位，并跑测试 + 真机验证。
+ 
+@@ -36,7 +36,7 @@ config.js → config-loader.js → icon-utils.js → session-groups.js → group
+ | 文件 | 职责 | 备注 |
+ |---|---|---|
+ | `app.js` | 编排入口，调 `mountDashboardRuntime` 等 | 保持薄 |
+-| `focus-redirect.js` | 新标签页焦点 workaround：首次加载 `location.replace('?focus=1')` 把"新建标签页"变"导航页"，使搜索框可抢焦点 | `<head>` 首个脚本，无依赖 |
++| `focus-redirect.js` | 原生新标签地址守卫：旧 focus=1 地址检查后迁回 chrome://newtab/ | 不再对新页面自跳转 |
+ | `dashboard-runtime.js` | 打开标签卡片渲染、拖拽/多选/批量、Chrome 组卡片、会话恢复执行、事件委托、搜索建议接线、焦点重试 | **最大文件**，改动前先看子文档 |
+ | `tab-url-utils.js` | 标签 URL 归一化（suspended 解包、canonical、可恢复判断） | 纯逻辑 |
+ | `search-suggestions.js` | 搜索建议纯逻辑：构建/去重/打分/过滤（打开标签、快捷链接、会话、历史） | 纯逻辑，可测 |
+diff --git a/agent-knowledge/bookmarks.md b/agent-knowledge/bookmarks.md
+new file mode 100644
+index 0000000..6d8915d
+--- /dev/null
++++ b/agent-knowledge/bookmarks.md
+@@ -0,0 +1,11 @@
++# Chrome 原生书签
++
++`extension/bookmarks-model.js` 提供原生书签树索引、首页选择、搜索、受管理文件夹保护和移动环检测；`extension/bookmarks-manager.js` 负责首页网格与原生 `dialog` 整理器。两者用 IIFE 隔离全局绑定，`app.js` 在原工作台挂载后调用独立入口，避免扩大 `dashboard-runtime.js`。
++
++首页首次展示书签栏最外层前 12 个链接。`chrome.storage.local.bookmarkPreferences.homeIds` 保存明确选择，空数组表示全部收起，`null` 表示首次默认选择。明确选择无数量上限，文件夹仅在“更多书签”显示。移动、重命名保留原生 ID；删除后自动从首页过滤，不复制或删除原生数据。配置备份仅带 ID，跨 Chrome 配置不能复用为书签迁移。
++
++整理器支持全局搜索、文件夹浏览、新建文件夹／书签、修改名称／网址和移动文件夹／书签。所有更改调用 `chrome.bookmarks`；提交前重读树验证目标仍可写，避免文件夹环与受管理节点写入；多阶段失败显示部分保存提示，并保存新建 ID 以使重试不重复创建。不提供删除功能。
++
++原生书签事件和 `chrome.storage.onChanged` 合并刷新页面；不在后台 service worker 中缓存书签。加载错误在书签区显示，其他工作台功能继续启动。图标仅使用 Chrome 本地 favicon，内容转义，阻止 javascript/data 等可执行网址成为链接。
++
++验证：`node --test extension/*.test.js`；实际浏览器操作见 `tools/verify-bookmarks-browser.cjs`（隔离测试配置，使用测试书签）。修改权限同时更新根和 extension 两份 manifest，以及 PRIVACY.md / privacy.html。
+diff --git a/agent-knowledge/quotes.md b/agent-knowledge/quotes.md
+new file mode 100644
+index 0000000..746b51c
+--- /dev/null
++++ b/agent-knowledge/quotes.md
+@@ -0,0 +1,11 @@
++# 名言模块
++
++quotes-model.js 提供有界句库解析、来源分类与偏好归一化；quotes-manager.js 负责独立 dialog、在线缓存和本地轮换。app.js 在挂载工作台前只等待本地偏好迁移，网络请求不会阻塞启动。
++
++quotePreferences 存 quoteSource、quoteCategory、customQuotes。旧 deskEnvironmentPreferences 中只提取这三个字段；先写入新键，再移除旧键和 deskWeatherCache，写入失败不删除旧句子。config-sync 导入旧版备份时也投影为名言字段，导出排除旧位置和缓存。
++
++在线缓存沿用 deskQuoteCache，并按分类检查；本地模式不发在线请求。切换来源会取消请求并增加版本号，迟到的在线响应不能覆盖本地句子。themePreferences.hitokotoEnabled 是统一显示开关。theme-controls 直接解析用户保存的手动／系统主题。
++
++两份 manifest 的服务 host_permissions 仅含一言。当前代码无天气组件、城市查询、定时轮询或主题覆盖；仅在升级清理中引用旧键。升级后未引用的旧脚本即便留在原目录也不会加载；建议替换整个 extension 目录内容并保留原路径。
++
++验证：node --test extension/*.test.js；tools/verify-quotes-browser.cjs 明确使用 Chrome API 和网络 fixture，覆盖旧版迁移、无退役服务请求、手动主题、句子编辑、竞态、持久化和键盘／手机布局。
+diff --git a/docs/bookmarks.md b/docs/bookmarks.md
+new file mode 100644
+index 0000000..8cc1543
+--- /dev/null
++++ b/docs/bookmarks.md
+@@ -0,0 +1,23 @@
++# 常用书签与更多书签
++
++首页展示常用书签，其余书签和文件夹收在“更多书签”中。整理操作直接作用于 Chrome 原生书签。
++
++## 使用方式
++
++首次打开会展示书签栏最外层的前 12 个链接。在“更多书签”中浏览任意文件夹，点击书签旁的 ☆，即可把它固定到首页；已选择的常用书签没有数量上限。再次点击 ★ 只会从首页收起，不会删除书签或改变所在文件夹。
++
++点击首页书签旁的 ⋯，可以修改名称、网址、所在文件夹及首页展示状态。在“更多书签”中点击“编辑 / 移动”也可以整理书签和文件夹。“新建文件夹”会在当前可编辑文件夹内创建子文件夹；根视图会默认选择第一个可编辑文件夹，可在表单中更改。
++
++搜索框匹配所有书签和文件夹的名称、网址及所在路径；切换文件夹会清空搜索。Chrome 自带的书签栏／其他书签根文件夹以及受管理书签不可编辑。文件夹不能移动到自身或子文件夹中。
++
++## 安装或更新
++
++解压安装包。在 `chrome://extensions` 打开开发者模式，选择“加载已解压的扩展程序”，选中解压后的 `extension` 文件夹，再打开一个新标签页。更新已有安装时，重新加载扩展，并允许新增的书签访问权限。
++
++首页星标选择保存在当前 Chrome 配置中；原生书签仍由 Chrome 存储，并按照你的 Chrome 同步设置处理。普通配置导出只包含选中书签的 ID，不包含原生书签内容。跨浏览器配置迁移和完整备份请使用 Chrome 自带的书签导出。
++
++## 验证方式
++
++运行 `node --test extension/*.test.js` 检查现有功能与书签模型、配置备份回归。
++
++安装 Playwright 后，可在支持扩展的 Chrome for Testing／Chromium 上运行 `CHROME_BIN=/path/to/chrome node tools/verify-bookmarks-browser.cjs`。该脚本创建独立测试配置，复制扩展并使用测试书签，不操作用户的 Chrome 配置。默认模式检查原生扩展；若环境只能运行 Chromium headless shell，可加 `BOOKMARKS_API_MOCK=1` 验证真实页面交互，此模式使用模拟书签接口，不覆盖原生权限及实际书签 API。
+diff --git a/docs/decisions/search-focus-suggestions.md b/docs/decisions/search-focus-suggestions.md
+index 753b427..35ac588 100644
+--- a/docs/decisions/search-focus-suggestions.md
++++ b/docs/decisions/search-focus-suggestions.md
+@@ -1,10 +1,14 @@
+ # Decision: Search-field auto-focus and inline suggestions
+ 
+-> Status: Current — shipped and converged.
++> Status: Revised — native new-tab URLs replace the historical focus redirect.
+ > Class: Feature.
+ > Owner: `extension/index.html` search header (`headerSearchForm`), `extension/dashboard-runtime.js`, `extension/search-suggestions.js`, `extension/manifest.json`.
+ > Supersedes: none (new capability).
+ 
++## Current startup behavior
++
++Fresh new tabs no longer self-navigate to a focus=1 extension URL. The native manifest override displays the workspace; search focus is best-effort and Chrome may keep the omnibox focused. The historical focus-redirect.js filename now contains only a guard that recovers restored legacy URLs to chrome://newtab/ after checking the current tab has not navigated elsewhere. The historical review table below records the superseded workaround.
++
+ ## Problem
+ 
+ Opening a new Tab Harbor tab left the cursor nowhere: a user who wanted to
+diff --git a/docs/quotes.md b/docs/quotes.md
+new file mode 100644
+index 0000000..8708995
+--- /dev/null
++++ b/docs/quotes.md
+@@ -0,0 +1,17 @@
++# 名言设置
++
++句子下方提供“换一句”和“名言设置”。隐藏句子后，仍可从“桌面设置 → 功能 → 名言设置”进入。
++
++## 在线与本地句库
++
++在线句子来自一言 `https://v1.hitokoto.cn/`，支持全部、文学、诗词、影视、哲学。在线缓存按分类隔离；请求失败时保留该分类已有缓存并显示状态，不阻塞工作台加载。
++
++选择“我的句子（本地）”后，每行输入 `句子 | 出处`，也支持全角 `｜`，出处可省略。最多保存 20000 字符、解析前 200 条；有多条句子时尽量避免连续重复。文本用 textContent 展示并保留原文，不执行 HTML，也不作为界面文案翻译。切换到本地模式会取消旧在线请求并忽略迟到响应。
++
++## 旧版升级
++
++旧版合并设置中的句子来源、分类和自定义文字会迁移到 quotePreferences。迁移成功写入后清理旧城市设置和缓存；手动／系统主题直接恢复生效。旧版配置备份也可导入，其中仅保留名言字段，不导入已移除的功能数据。
++
++## 验证
++
++运行 `node --test extension/*.test.js` 检查模型、迁移、备份及现有工作台功能。`CHROME_BIN=/path/to/chromium node tools/verify-quotes-browser.cjs` 在真实 Chromium 中用显式 Chrome API 和网络 fixture 验证升级、文本保存、在线请求竞态、主题、菜单入口和手机布局。它不验证本机 Chrome 的实际权限或在线服务可用性。
+diff --git a/extension/app.js b/extension/app.js
+index f409e72..6ec86ae 100644
+--- a/extension/app.js
++++ b/extension/app.js
+@@ -25,11 +25,15 @@ async function initializeApp() {
+     await appI18nReady;
+   }
+ 
++  if (globalThis.TabHarborQuotes?.ready) await globalThis.TabHarborQuotes.ready;
+   await appMountDashboardRuntime();
+ 
+   // External typography must never delay local shortcuts or the empty state.
+   const optionalFonts = document.getElementById('optionalFonts');
+   if (optionalFonts) optionalFonts.media = 'all';
++
++  await globalThis.TabHarborBookmarks?.mount?.();
++  await globalThis.TabHarborQuotes?.mount?.();
+ }
+ 
+ initializeApp();
+diff --git a/extension/bookmarks-manager.js b/extension/bookmarks-manager.js
+new file mode 100644
+index 0000000..c44f0fe
+--- /dev/null
++++ b/extension/bookmarks-manager.js
+@@ -0,0 +1,293 @@
++'use strict';
++
++(function attachBookmarksManager(scope) {
++  const model = scope.TabHarborBookmarksModel;
++  const escape = value => scope.TabOutIconUtils.escapeHtmlAttribute(String(value ?? ''));
++  const t = (key, vars) => scope.TabHarborI18n.t(key, vars);
++  const state = { index: null, preferences: null, folderId: null, query: '', editor: null, busy: false };
++  let section, dialog, refreshTimer, refreshVersion = 0, mounted = false, returnFocus;
++  const byId = id => document.getElementById(id);
++  const button = (action, label, id = '', extra = '') => `<button type="button" data-bm-action="${action}" data-bm-id="${escape(id)}" ${extra}>${label}</button>`;
++  const folderIcon = '<svg class="bookmark-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7Z"/></svg>';
++  const linkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4V4Z"/></svg>';
++
++  function homeBookmarks() { return model.getHomeBookmarks(state.index, state.preferences); }
++  function isPinned(id) { return homeBookmarks().some(node => node.id === id); }
++  function icon(node) {
++    if (!node.url) return folderIcon;
++    if (!/^https?:/i.test(node.url)) return `<span class="bookmark-icon">${linkIcon}</span>`;
++    const favicon = new URL(chrome.runtime.getURL('/_favicon/'));
++    favicon.searchParams.set('pageUrl', node.url);
++    favicon.searchParams.set('size', '32');
++    return `<span class="bookmark-icon"><img class="bookmark-favicon" src="${escape(favicon.href)}" alt="" loading="lazy"><span hidden>${linkIcon}</span></span>`;
++  }
++  function link(node, className = '') {
++    const title = node.title || node.url;
++    const content = `${icon(node)}<span class="bookmark-label">${escape(title)}</span>`;
++    return model.isOpenableBookmark(node.url)
++      ? `<a class="${className}" href="${escape(node.url)}" target="_blank" rel="noopener noreferrer" title="${escape(node.url)}">${content}</a>`
++      : `<span class="${className}" title="${escape(t('bookmarksUnsupportedUrl'))}">${content}</span>`;
++  }
++
++  function renderHome() {
++    const home = homeBookmarks();
++    byId('bookmarkHomeCount').textContent = String(home.length);
++    byId('bookmarkHomeList').innerHTML = home.map(node => `<div class="bookmark-tile">
++      ${link(node, 'bookmark-home-link')}
++      ${button(node.readonly ? 'locate' : 'edit', '⋯', node.id, `class="bookmark-home-edit" aria-label="${escape(node.readonly ? t('bookmarksMore') : t('bookmarksEditNamed', { name: node.title || node.url }))}"`)}
++    </div>`).join('');
++    byId('bookmarkHomeEmpty').hidden = home.length > 0;
++  }
++
++  function preserveFocus(render) {
++    const active = document.activeElement;
++    const action = active?.dataset?.bmAction;
++    const id = active?.dataset?.bmId;
++    render();
++    if (action && !active.isConnected) {
++      const replacement = [...dialog.querySelectorAll('[data-bm-action]')].find(el => el.dataset.bmAction === action && el.dataset.bmId === id);
++      (replacement || byId('bookmarkSearch')).focus({ preventScroll: true });
++    }
++  }
++
++  function renderManager() {
++    if (!dialog.open || !state.index) return;
++    preserveFocus(() => {
++      const current = state.index.nodes.get(state.folderId);
++      if (!current || current.url) state.folderId = null;
++      const folder = state.index.nodes.get(state.folderId);
++      const search = state.query.trim();
++      const nodes = search ? model.searchBookmarks(state.index, search)
++        : folder ? (folder.children || []).map(node => state.index.nodes.get(String(node.id)))
++          : state.index.folders.filter(node => node.ancestors.length === 1);
++      byId('bookmarkFolders').innerHTML = button('folder', escape(t('bookmarksAllFolders')), '', `aria-current="${!state.folderId ? 'page' : 'false'}"`)
++        + state.index.folders.filter(node => node.parentId).map(node => button('folder', `${icon(node)}<span>${escape(node.title || t('bookmarksUntitled'))}</span>`, node.id,
++          `style="--bookmark-depth:${Math.min(node.ancestors.length - 1, 6)}" aria-current="${node.id === state.folderId ? 'page' : 'false'}"`)).join('');
++      byId('bookmarkCurrentFolder').textContent = search ? t('bookmarksSearchResults', { count: nodes.length })
++        : folder ? [...model.getBookmarkPath(state.index, folder).split(' / ').filter(Boolean), folder.title].join(' / ') : t('bookmarksAllFolders');
++      const pinned = new Set(homeBookmarks().map(node => node.id));
++      byId('bookmarkManagerList').innerHTML = nodes.map(node => `<div class="bookmark-row" data-bookmark-id="${escape(node.id)}">
++        <div class="bookmark-row-main">${node.url ? link(node, 'bookmark-row-link') : button('folder', `${icon(node)}<span class="bookmark-label">${escape(node.title || t('bookmarksUntitled'))}</span>`, node.id, 'class="bookmark-row-link"')}
++          ${search ? `<small>${escape(model.getBookmarkPath(state.index, node))}</small>` : ''}
++        </div>
++        ${node.url ? button('pin', pinned.has(node.id) ? '★' : '☆', node.id, `class="bookmark-pin" aria-pressed="${pinned.has(node.id)}" aria-label="${escape(t(pinned.has(node.id) ? 'bookmarksUnpinNamed' : 'bookmarksPinNamed', { name: node.title || node.url }))}"`) : ''}
++        ${!node.readonly && !node.protected ? button('edit', escape(t('bookmarksEdit')), node.id) : `<span class="bookmark-readonly">${escape(t('bookmarksReadonly'))}</span>`}
++      </div>`).join('') || `<p class="bookmark-empty">${escape(t(search ? 'bookmarksNoResults' : 'bookmarksFolderEmpty'))}</p>`;
++      byId('bookmarkNewFolder').disabled = state.busy || !writableFolders().length;
++      byId('bookmarkNewLink').disabled = state.busy || !writableFolders().length;
++      dialog.classList.toggle('is-busy', state.busy);
++      byId('bookmarkManagerList').setAttribute('aria-busy', String(state.busy));
++    });
++  }
++
++  function setStatus(message, error = false) {
++    const status = byId('bookmarkStatus');
++    status.textContent = message;
++    status.classList.toggle('is-error', error);
++  }
++
++  async function refresh() {
++    const version = ++refreshVersion;
++    const [tree, stored] = await Promise.all([
++      chrome.bookmarks.getTree(), chrome.storage.local.get(model.PREFERENCES_KEY),
++    ]);
++    if (version !== refreshVersion) return;
++    state.index = model.buildBookmarkIndex(tree);
++    state.preferences = model.normalizeBookmarkPreferences(stored[model.PREFERENCES_KEY]);
++    byId('bookmarkHomeError').hidden = true;
++    renderHome();
++    renderManager();
++  }
++
++  function reportError(error) {
++    console.warn('Bookmark operation failed:', error);
++    if (dialog.open) setStatus(t('bookmarksOperationFailed'), true);
++    else {
++      byId('bookmarkHomeError').textContent = t('bookmarksLoadFailed');
++      byId('bookmarkHomeError').hidden = false;
++    }
++  }
++
++  function scheduleRefresh() {
++    clearTimeout(refreshTimer);
++    refreshTimer = setTimeout(() => refresh().catch(reportError), 100);
++  }
++
++  async function setPinned(id, pinned) {
++    // Re-read just before writing, so another open dashboard's selection is kept.
++    const stored = await chrome.storage.local.get(model.PREFERENCES_KEY);
++    const current = model.getHomeBookmarks(state.index, stored[model.PREFERENCES_KEY]).map(node => node.id);
++    const homeIds = current.filter(value => value !== id);
++    if (pinned) homeIds.push(id);
++    const preferences = { homeIds };
++    await chrome.storage.local.set({ [model.PREFERENCES_KEY]: preferences });
++    state.preferences = preferences;
++  }
++
++  function openManager(trigger) {
++    if (!dialog.open) {
++      returnFocus = trigger || document.activeElement;
++      dialog.showModal();
++    }
++    renderManager();
++    if (!state.index) refresh().catch(reportError);
++  }
++
++  function writableFolders() {
++    return state.index?.folders.filter(node => node.parentId && !node.readonly) || [];
++  }
++
++  function openEditor(node, kind = 'bookmark') {
++    if (node && (node.readonly || node.protected)) return;
++    const folders = writableFolders().filter(folder => !node || model.canMoveBookmark(state.index, node.id, folder.id));
++    if (!folders.length) { setStatus(t('bookmarksNoWritableFolder'), true); return; }
++    const parentId = node?.parentId || (folders.some(folder => folder.id === state.folderId) ? state.folderId : folders[0].id);
++    state.editor = { id: node?.id || null, kind: node ? (node.url ? 'bookmark' : 'folder') : kind };
++    const isBookmark = state.editor.kind === 'bookmark';
++    const form = byId('bookmarkEditor');
++    form.hidden = false;
++    byId('bookmarkEditorTitle').textContent = t(node ? 'bookmarksEdit' : isBookmark ? 'bookmarksNewLink' : 'bookmarksNewFolder');
++    form.elements.title.value = node?.title || '';
++    form.elements.url.value = node?.url || '';
++    form.elements.url.required = isBookmark;
++    byId('bookmarkUrlField').hidden = !isBookmark;
++    byId('bookmarkPinnedField').hidden = !isBookmark;
++    form.elements.home.checked = node ? isPinned(node.id) : false;
++    form.elements.parentId.innerHTML = folders.map(folder => `<option value="${escape(folder.id)}">${escape([model.getBookmarkPath(state.index, folder), folder.title || t('bookmarksUntitled')].filter(Boolean).join(' / '))}</option>`).join('');
++    form.elements.parentId.value = parentId;
++    byId('bookmarkEditorError').textContent = '';
++    setStatus('');
++    form.elements.title.focus();
++  }
++
++  function closeEditor() {
++    state.editor = null;
++    byId('bookmarkEditor').hidden = true;
++    byId('bookmarkSearch').focus();
++  }
++
++  async function saveEditor(event) {
++    event.preventDefault();
++    if (state.busy || !state.editor) return;
++    const editor = state.editor;
++    const form = byId('bookmarkEditor');
++    const title = form.elements.title.value.trim();
++    const url = form.elements.url.value.trim();
++    const parentId = form.elements.parentId.value;
++    const pinned = form.elements.home.checked;
++    if (!title) { byId('bookmarkEditorError').textContent = t('bookmarksTitleRequired'); return; }
++    if (editor.kind === 'bookmark' && !model.isOpenableBookmark(url)) {
++      byId('bookmarkEditorError').textContent = t('bookmarksUnsupportedUrl'); return;
++    }
++    state.busy = true;
++    byId('bookmarkEditorFields').disabled = true;
++    renderManager();
++    try {
++      // Native folders may have changed while the editor was open.
++      const index = model.buildBookmarkIndex(await chrome.bookmarks.getTree());
++      const destination = index.nodes.get(parentId);
++      if (!destination?.parentId || destination.url || destination.readonly) throw new Error('Destination is not writable');
++      if (editor.id) {
++        if (!model.canMoveBookmark(index, editor.id, parentId)) throw new Error('Bookmark is no longer editable');
++        const node = index.nodes.get(editor.id);
++        // Move first. If a later update fails, retrying the editor is safe.
++        if (node.parentId !== parentId) await chrome.bookmarks.move(editor.id, { parentId });
++        await chrome.bookmarks.update(editor.id, { title, ...(editor.kind === 'bookmark' ? { url } : {}) });
++      } else {
++        const created = await chrome.bookmarks.create({ parentId, title, ...(editor.kind === 'bookmark' ? { url } : {}) });
++        // A later preference failure must not create a duplicate on retry.
++        editor.id = created.id;
++      }
++      if (editor.kind === 'bookmark') await setPinned(editor.id, pinned);
++      await refresh();
++      closeEditor();
++      setStatus(t('bookmarksSaved'));
++    } catch (error) {
++      console.warn('Bookmark save failed:', error);
++      byId('bookmarkEditorError').textContent = t('bookmarksSaveFailed');
++      await refresh().catch(reportError);
++    } finally {
++      state.busy = false;
++      byId('bookmarkEditorFields').disabled = false;
++      renderManager();
++    }
++  }
++
++  async function handleClick(event) {
++    const trigger = event.target.closest('[data-bm-action]');
++    if (!trigger || state.busy) return;
++    const action = trigger.dataset.bmAction;
++    const id = trigger.dataset.bmId;
++    if (action === 'more') { openManager(trigger); return; }
++    if (action === 'close') { dialog.close(); return; }
++    if (action === 'cancel') { closeEditor(); return; }
++    if (action === 'retry') { await refresh(); return; }
++    if (!state.index) return;
++    if (action === 'folder') {
++      state.folderId = id || null;
++      state.query = '';
++      byId('bookmarkSearch').value = '';
++      closeEditor();
++      renderManager();
++    } else if (action === 'new-folder' || action === 'new-link') {
++      openEditor(null, action === 'new-folder' ? 'folder' : 'bookmark');
++    } else if (action === 'locate') {
++      state.folderId = state.index.nodes.get(id)?.parentId || null;
++      state.query = '';
++      byId('bookmarkSearch').value = '';
++      openManager(trigger);
++    } else if (action === 'edit') {
++      openManager(trigger);
++      const node = state.index.nodes.get(id);
++      if (node) openEditor(node);
++    } else if (action === 'pin') {
++      state.busy = true;
++      renderManager();
++      try {
++        await setPinned(id, !isPinned(id));
++        renderHome();
++        setStatus(t('bookmarksHomeUpdated'));
++      } finally { state.busy = false; renderManager(); }
++    }
++  }
++
++  async function mount() {
++    if (mounted) return;
++    section = byId('bookmarksSection');
++    dialog = byId('bookmarksDialog');
++    if (!section || !dialog) return;
++    mounted = true;
++    section.hidden = false;
++    scope.TabHarborI18n.applyDomTranslations(section);
++    scope.TabHarborI18n.applyDomTranslations(dialog);
++    section.addEventListener('click', event => handleClick(event).catch(reportError));
++    dialog.addEventListener('click', event => handleClick(event).catch(reportError));
++    const useFallbackIcon = event => {
++      if (!event.target.classList?.contains('bookmark-favicon')) return;
++      event.target.hidden = true;
++      event.target.nextElementSibling.hidden = false;
++    };
++    section.addEventListener('error', useFallbackIcon, true);
++    dialog.addEventListener('error', useFallbackIcon, true);
++    dialog.addEventListener('cancel', event => { if (state.busy) event.preventDefault(); });
++    dialog.addEventListener('close', () => {
++      state.editor = null;
++      byId('bookmarkEditor').hidden = true;
++      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
++    });
++    byId('bookmarkEditor').addEventListener('submit', saveEditor);
++    byId('bookmarkSearch').addEventListener('input', event => {
++      state.query = event.target.value;
++      renderManager();
++    });
++    for (const name of ['onCreated', 'onChanged', 'onMoved', 'onRemoved', 'onChildrenReordered', 'onImportEnded']) {
++      chrome.bookmarks?.[name]?.addListener(scheduleRefresh);
++    }
++    chrome.storage.onChanged.addListener((changes, area) => {
++      if (area === 'local' && model.PREFERENCES_KEY in changes) scheduleRefresh();
++    });
++    await refresh().catch(reportError);
++  }
++
++  scope.TabHarborBookmarks = { mount };
++})(globalThis);
+diff --git a/extension/bookmarks-model.js b/extension/bookmarks-model.js
+new file mode 100644
+index 0000000..1ab8bfc
+--- /dev/null
++++ b/extension/bookmarks-model.js
+@@ -0,0 +1,68 @@
++'use strict';
++
++(function attachBookmarksModel(scope) {
++  const PREFERENCES_KEY = 'bookmarkPreferences';
++
++  // Native bookmark IDs remain authoritative; no second copy of the tree is stored.
++  function buildBookmarkIndex(tree) {
++    const nodes = new Map();
++    const folders = [];
++    const bookmarks = [];
++    function visit(node, ancestors = [], managed = false) {
++      const readonly = managed || Boolean(node.unmodifiable);
++      const item = { ...node, id: String(node.id), ancestors, readonly };
++      item.protected = !node.parentId || ancestors.length === 1 || Boolean(node.folderType);
++      nodes.set(item.id, item);
++      if (node.url) bookmarks.push(item);
++      else folders.push(item);
++      for (const child of node.children || []) visit(child, [...ancestors, item.id], readonly);
++    }
++    for (const node of tree || []) visit(node);
++    return { nodes, folders, bookmarks };
++  }
++
++  function normalizeBookmarkPreferences(value) {
++    // null means the first-run selection. An explicit [] means show no bookmarks.
++    if (!value || !Array.isArray(value.homeIds)) return null;
++    return { homeIds: [...new Set(value.homeIds.filter(id => typeof id === 'string' && id))] };
++  }
++
++  function isOpenableBookmark(url) {
++    try {
++      return ['http:', 'https:', 'file:', 'ftp:', 'chrome:', 'edge:', 'about:'].includes(new URL(url).protocol);
++    } catch { return false; }
++  }
++
++  function getHomeBookmarks(index, preferences) {
++    const saved = normalizeBookmarkPreferences(preferences);
++    if (saved) return saved.homeIds.map(id => index.nodes.get(id)).filter(node => node?.url);
++    // On first use, surface links directly on the bookmark bar. Folders always
++    // stay in More. Explicit selections have no fixed display limit.
++    const bars = index.folders.filter(node => node.folderType === 'bookmarks-bar');
++    const barIds = new Set((bars.length ? bars : index.folders.filter(node => node.ancestors.length === 1).slice(0, 1)).map(node => node.id));
++    return index.bookmarks.filter(node => barIds.has(node.parentId)).slice(0, 12);
++  }
++
++  function canMoveBookmark(index, id, destinationId) {
++    const node = index.nodes.get(String(id));
++    const destination = index.nodes.get(String(destinationId));
++    return Boolean(node && !node.protected && !node.readonly && destination && !destination.url
++      && destination.parentId && !destination.readonly && destination.id !== node.id
++      && !destination.ancestors.includes(node.id));
++  }
++
++  function getBookmarkPath(index, node) {
++    return node.ancestors.map(id => index.nodes.get(id)).filter(item => item?.parentId).map(item => item.title).join(' / ');
++  }
++
++  function searchBookmarks(index, query) {
++    const terms = String(query || '').trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
++    return [...index.nodes.values()].filter(node => node.parentId && terms.every(term =>
++      `${node.title} ${node.url || ''} ${getBookmarkPath(index, node)}`.toLocaleLowerCase().includes(term)));
++  }
++
++  const api = { PREFERENCES_KEY, buildBookmarkIndex, normalizeBookmarkPreferences, isOpenableBookmark,
++    getHomeBookmarks, canMoveBookmark, getBookmarkPath, searchBookmarks };
++  scope.TabHarborBookmarksModel = api;
++  if (typeof module !== 'undefined' && module.exports) module.exports = api;
++})(globalThis);
+diff --git a/extension/bookmarks-model.test.js b/extension/bookmarks-model.test.js
+new file mode 100644
+index 0000000..10ad697
+--- /dev/null
++++ b/extension/bookmarks-model.test.js
+@@ -0,0 +1,61 @@
++'use strict';
++
++const test = require('node:test');
++const assert = require('node:assert/strict');
++const { buildBookmarkIndex, normalizeBookmarkPreferences, getHomeBookmarks, canMoveBookmark,
++  searchBookmarks, isOpenableBookmark } = require('./bookmarks-model.js');
++
++function tree() {
++  return [{ id: 'root', title: '', children: [
++    { id: 'bar', parentId: 'root', title: 'Bookmarks bar', folderType: 'bookmarks-bar', children: [
++      { id: 'first', parentId: 'bar', title: '<Work & tools>', url: 'https://example.com' },
++      { id: 'work', parentId: 'bar', title: 'Development', children: [
++        { id: 'nested', parentId: 'work', title: 'Docs', url: 'https://docs.example.com' },
++        { id: 'deep', parentId: 'work', title: 'Archive', children: [] },
++      ] },
++    ] },
++    { id: 'other', parentId: 'root', title: 'Other bookmarks', children: [
++      { id: 'rare', parentId: 'other', title: 'Rare', url: 'https://rare.example.com' },
++    ] },
++    { id: 'managed', parentId: 'root', title: 'Company', unmodifiable: 'managed', children: [
++      { id: 'policy', parentId: 'managed', title: 'Policy', url: 'https://company.example.com' },
++      { id: 'locked', parentId: 'managed', title: 'Locked folder', children: [] },
++    ] },
++  ] }];
++}
++
++// @lat: [[bookmarks#Home selection]]
++test('home starts with direct bookmark-bar links, preserves explicit emptiness and resolves live native nodes', () => {
++  const index = buildBookmarkIndex(tree());
++  assert.deepEqual(getHomeBookmarks(index, null).map(node => node.id), ['first']);
++  assert.deepEqual(getHomeBookmarks(index, { homeIds: [] }), []);
++  assert.deepEqual(getHomeBookmarks(index, { homeIds: ['nested', 'missing', 'work', 'first'] }).map(node => node.id), ['nested', 'first']);
++  assert.deepEqual(normalizeBookmarkPreferences({ homeIds: ['first', 'first', null, 42, 'nested'] }), { homeIds: ['first', 'nested'] });
++  assert.equal(normalizeBookmarkPreferences({ homeIds: 'bad' }), null);
++  const many = buildBookmarkIndex([{ id: 'root', children: [{ id: 'bar', parentId: 'root', children:
++    Array.from({ length: 30 }, (_, i) => ({ id: String(i), parentId: 'bar', url: 'https://example.com', title: String(i) })) }] }]);
++  assert.equal(getHomeBookmarks(many, null).length, 12);
++  assert.equal(getHomeBookmarks(many, { homeIds: Array.from({ length: 30 }, (_, i) => String(i)) }).length, 30);
++});
++
++// @lat: [[bookmarks#Native folder protection]]
++test('moves reject system roots, managed ancestors, missing targets and folder cycles', () => {
++  const index = buildBookmarkIndex(tree());
++  assert.equal(canMoveBookmark(index, 'first', 'other'), true);
++  assert.equal(canMoveBookmark(index, 'work', 'other'), true);
++  assert.equal(canMoveBookmark(index, 'first', 'bar'), true);
++  for (const [source, target] of [['bar', 'other'], ['first', 'root'], ['work', 'work'],
++    ['work', 'deep'], ['first', 'locked'], ['policy', 'bar'], ['first', 'first'], ['missing', 'bar']]) {
++    assert.equal(canMoveBookmark(index, source, target), false, `${source} → ${target}`);
++  }
++});
++
++// @lat: [[bookmarks#Search and safe links]]
++test('search matches titles, URLs and folder paths; executable bookmark URLs cannot be opened', () => {
++  const index = buildBookmarkIndex(tree());
++  assert.deepEqual(searchBookmarks(index, 'development docs').map(node => node.id), ['nested']);
++  assert.deepEqual(searchBookmarks(index, 'RARE.EXAMPLE').map(node => node.id), ['rare']);
++  assert.deepEqual(searchBookmarks(index, 'does not exist'), []);
++  for (const url of ['https://example.com', 'http://localhost', 'chrome://bookmarks', 'file:///notes.txt']) assert.ok(isOpenableBookmark(url));
++  for (const url of ['javascript:alert(1)', 'data:text/html,hello', 'not a URL', '']) assert.equal(isOpenableBookmark(url), false);
++});
+diff --git a/extension/bookmarks.css b/extension/bookmarks.css
+new file mode 100644
+index 0000000..e1e314c
+--- /dev/null
++++ b/extension/bookmarks.css
+@@ -0,0 +1,147 @@
++/* Native bookmarks use the same paper, ink and accent as the desk. */
++.bookmarks-section {
++    margin: 0 0 30px;
++}
++.bookmark-home-header { margin-bottom: 14px; }
++.bookmark-home-grid {
++    display: grid;
++    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
++    gap: 8px;
++}
++.bookmark-tile {
++    display: flex;
++    align-items: center;
++    min-width: 0;
++    border: 1px solid color-mix(in srgb, var(--warm-gray) 75%, transparent);
++    border-radius: 9px;
++    background: color-mix(in srgb, var(--card-bg) 60%, transparent);
++}
++.bookmark-home-link, .bookmark-row-link {
++    display: flex;
++    align-items: center;
++    gap: 10px;
++    min-width: 0;
++    text-decoration: none;
++    color: var(--ink);
++    font: inherit;
++}
++.bookmark-home-link { flex: 1; padding: 14px 0 14px 12px; font-size: 13px; }
++.bookmark-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.bookmark-icon { width: 20px; height: 20px; flex-shrink: 0; object-fit: contain; text-align: center; }
++.bookmark-icon img, .bookmark-icon svg { display: block; width: 20px; height: 20px; }
++.bookmarks-section button, .bookmarks-dialog button {
++    cursor: pointer;
++    color: var(--ink);
++    font: inherit;
++    font-size: 13px;
++    background: transparent;
++    border: 1px solid var(--warm-gray);
++    border-radius: 7px;
++    min-height: 36px;
++    padding: 7px 11px;
++}
++.bookmarks-section .bookmark-home-edit {
++    flex-shrink: 0;
++    border: 0;
++    font-size: 20px;
++    width: 36px;
++    padding: 0;
++    margin: 3px;
++}
++.bookmarks-section .bookmark-more { white-space: nowrap; }
++.bookmarks-section button:hover, .bookmarks-dialog button:hover, .bookmark-tile:hover {
++    background: var(--theme-control-hover);
++}
++.bookmarks-section :focus-visible, .bookmarks-dialog :focus-visible {
++    outline: 2px solid var(--workspace-accent);
++    outline-offset: 3px;
++}
++.bookmark-empty, .bookmark-status, .bookmark-dialog-header p, .bookmark-readonly {
++    color: color-mix(in srgb, var(--ink) 68%, var(--paper));
++    font-size: 13px;
++    line-height: 1.6;
++}
++.bookmark-empty { margin: 10px 0; }
++.bookmarks-dialog {
++    width: min(1080px, calc(100vw - 32px));
++    max-width: none;
++    height: min(780px, calc(100dvh - 48px));
++    max-height: calc(100dvh - 48px);
++    padding: 24px;
++    margin: auto;
++    border: 1px solid var(--warm-gray);
++    border-radius: 16px;
++    background: var(--paper);
++    color: var(--ink);
++    box-shadow: 0 24px 80px var(--shadow);
++    box-sizing: border-box;
++    font-family: inherit;
++}
++.bookmarks-dialog[open] { display: flex; flex-direction: column; gap: 16px; }
++.bookmarks-dialog::backdrop { background: color-mix(in srgb, var(--ink) 32%, transparent); }
++.bookmark-dialog-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
++.bookmark-dialog-header h2 { font-size: 22px; margin: 0 0 6px; font-weight: 500; }
++.bookmark-dialog-header p { margin: 0; }
++.bookmark-toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
++.bookmark-toolbar input { flex: 1; min-width: 180px; }
++.bookmarks-dialog input:not([type="checkbox"]), .bookmarks-dialog select {
++    font: inherit;
++    font-size: 13px;
++    min-height: 38px;
++    border: 1px solid var(--warm-gray);
++    border-radius: 7px;
++    background: var(--card-bg);
++    color: var(--ink);
++    padding: 8px 10px;
++    box-sizing: border-box;
++    min-width: 0;
++}
++.bookmark-browser { display: grid; grid-template-columns: 220px minmax(0, 1fr); flex: 1; min-height: 120px; }
++.bookmark-folders { overflow: auto; padding-right: 14px; border-right: 1px solid var(--warm-gray); }
++.bookmark-folders button {
++    display: flex;
++    align-items: center;
++    gap: 7px;
++    border: 0;
++    width: 100%;
++    text-align: left;
++    padding-left: calc(8px + var(--bookmark-depth, 0) * 12px);
++    overflow-wrap: anywhere;
++}
++.bookmark-folders button[aria-current="page"] { background: var(--workspace-accent-soft); color: var(--ink); }
++.bookmark-folder-content { overflow: auto; padding-left: 18px; }
++.bookmark-folder-content h3 { font-size: 13px; font-weight: 500; margin: 0 0 12px; overflow-wrap: anywhere; }
++.bookmark-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--warm-gray); padding: 8px 0; }
++.bookmark-row-main { flex: 1; min-width: 0; }
++.bookmark-row-main small { display: block; font-size: 11px; margin: 4px 0 0 30px; overflow-wrap: anywhere; color: color-mix(in srgb, var(--ink) 68%, var(--paper)); }
++.bookmarks-dialog .bookmark-row-link { width: 100%; border: 0; padding: 6px 0; text-align: left; }
++.bookmarks-dialog .bookmark-pin { width: 36px; padding: 6px; flex-shrink: 0; font-size: 19px; border: 0; }
++.bookmark-pin[aria-pressed="true"] { color: var(--workspace-accent); }
++.bookmark-editor { padding-top: 16px; border-top: 1px solid var(--warm-gray); overflow: auto; max-height: 45vh; flex-shrink: 0; }
++.bookmark-editor h3 { font-size: 15px; margin: 0 0 12px; font-weight: 500; }
++.bookmark-editor fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; border: 0; padding: 0; margin: 0; }
++.bookmark-editor label { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 12px; }
++.bookmark-editor .bookmark-home-checkbox { flex-direction: row; align-items: center; gap: 8px; }
++.bookmark-home-checkbox input { width: 18px; height: 18px; accent-color: var(--workspace-accent); }
++.bookmark-editor-actions { display: flex; justify-content: flex-end; gap: 8px; grid-column: 1 / -1; }
++.bookmarks-dialog .bookmark-save { background: var(--workspace-accent); color: var(--workspace-accent-contrast); border-color: var(--workspace-accent); }
++.bookmark-error, .bookmark-status.is-error { color: var(--accent-rose); font-size: 13px; line-height: 1.6; }
++.bookmark-editor .bookmark-error { grid-column: 1 / -1; margin: 0; }
++.bookmark-status { margin: 0; min-height: 21px; }
++.bookmarks-dialog button:disabled { opacity: .5; cursor: wait; }
++.bookmarks-section [hidden], .bookmarks-dialog [hidden] { display: none !important; }
++@media (max-width: 640px) {
++    .bookmark-home-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
++    .bookmarks-dialog { padding: 16px; height: calc(100dvh - 24px); max-height: calc(100dvh - 24px); width: calc(100vw - 20px); }
++    .bookmarks-dialog[open] { gap: 12px; }
++    .bookmark-browser { grid-template-columns: 1fr; grid-template-rows: auto minmax(80px, 1fr); }
++    .bookmark-folders { display: flex; gap: 6px; max-height: 70px; padding: 0 0 8px; border-right: 0; }
++    .bookmark-folders button { white-space: nowrap; width: auto; padding: 6px 10px; flex-shrink: 0; }
++    .bookmark-folders .bookmark-icon { display: none; }
++    .bookmark-folder-content { padding: 8px 0 0; }
++    .bookmark-editor fieldset { grid-template-columns: minmax(0, 1fr); }
++    .bookmark-editor { max-height: 42dvh; }
++    .bookmark-toolbar input { flex-basis: 100%; }
++    .bookmark-row { gap: 4px; }
++    .bookmarks-dialog .bookmark-row > button { padding: 5px 7px; }
++}
+diff --git a/extension/config-sync.js b/extension/config-sync.js
+index b52f283..e15f04a 100644
+--- a/extension/config-sync.js
++++ b/extension/config-sync.js
+@@ -9,6 +9,10 @@
+     normalizeSavedTabSessions: apiNormalizeSavedTabSessions,
+   } = globalScope.TabHarborTabSessions || {};
+ 
++  const quoteModel = globalScope.TabHarborQuotesModel
++    || (typeof module !== 'undefined' && module.exports ? require('./quotes-model.js') : null);
++  const normalizeQuotePreferences = value => quoteModel.normalizePreferences(value);
++
+   const CONFIG_VERSION = 1;
+   const STORAGE_KEYS = [
+     'themePreferences',
+@@ -26,6 +30,8 @@
+     'importedChromeSessionGroups',
+     'deferredTriggerPosition',
+     'popupView',
++    'bookmarkPreferences',
++    'quotePreferences',
+   ];
+ 
+   const STORAGE_DEFAULTS = {
+@@ -44,6 +50,8 @@
+     importedChromeSessionGroups: { entries: [] },
+     deferredTriggerPosition: { top: null },
+     popupView: 'shortcuts',
++    bookmarkPreferences: null,
++    quotePreferences: null,
+   };
+ 
+   function isValidConfigObject(value) {
+@@ -68,7 +76,10 @@
+   }
+ 
+   async function exportConfig() {
+-    const data = await chrome.storage.local.get(STORAGE_KEYS);
++    const data = await chrome.storage.local.get([...STORAGE_KEYS, 'deskEnvironmentPreferences']);
++    if (data.quotePreferences === undefined && isValidConfigObject(data.deskEnvironmentPreferences)) {
++      data.quotePreferences = normalizeQuotePreferences(data.deskEnvironmentPreferences);
++    }
+     const config = {
+       version: CONFIG_VERSION,
+       exportedAt: new Date().toISOString(),
+@@ -80,7 +91,8 @@
+       // (a missing key would be skipped by the importer instead).
+       const value = data[key];
+       config[key] = value === undefined ? null
+-        : (key === 'themePreferences' ? portableThemePreferences(value) : value);
++        : (key === 'themePreferences' ? portableThemePreferences(value)
++          : key === 'quotePreferences' && value !== null ? normalizeQuotePreferences(value) : value);
+     }
+     return JSON.stringify(config, null, 2);
+   }
+@@ -97,6 +109,7 @@
+     if (key === 'quickShortcuts' || key === 'savedTabSessions' || key === 'todos' || key === 'savedTabSessionOrder') {
+       return Array.isArray(value);
+     }
++    if (key === 'bookmarkPreferences') return isValidConfigObject(value) && Array.isArray(value.homeIds) && value.homeIds.every(id => typeof id === 'string');
+     if (key === 'languagePreference') return typeof value === 'string';
+     if (key === 'popupView') return typeof value === 'string';
+     if (key === 'chromeTabGroupsEnabled') return typeof value === 'boolean';
+@@ -129,6 +142,7 @@
+   function normalizeImportValue(key, value) {
+     if (value === null || value === undefined) return getDefaultValue(key);
+     if (key === 'themePreferences') return portableThemePreferences(value);
++    if (key === 'quotePreferences') return normalizeQuotePreferences(value);
+     if (key === 'quickShortcuts') {
+       return apiNormalizeQuickShortcuts ? apiNormalizeQuickShortcuts(value) : value;
+     }
+@@ -146,6 +160,13 @@
+       throw new Error('Invalid file: not valid JSON');
+     }
+ 
++    if (isValidConfigObject(parsed) && !('quotePreferences' in parsed) && 'deskEnvironmentPreferences' in parsed) {
++      if (!isValidImportValue('quotePreferences', parsed.deskEnvironmentPreferences)) {
++        throw new Error('Invalid config: legacy quote settings have an invalid value');
++      }
++      parsed = { ...parsed, quotePreferences: parsed.deskEnvironmentPreferences == null
++        ? null : normalizeQuotePreferences(parsed.deskEnvironmentPreferences) };
++    }
+     validateImportData(parsed);
+ 
+     const storagePayload = {};
+@@ -162,7 +183,7 @@
+     // exported by older builds. Never import it across devices; removing it
+     // also prevents an old config from being mistaken for durable ownership.
+     try {
+-      await chrome.storage.local.remove?.('chromeTabGroupsMeta');
++      await chrome.storage.local.remove?.(['chromeTabGroupsMeta', 'deskEnvironmentPreferences', 'deskWeatherCache']);
+     } catch {}
+ 
+     return { importedKeys: Object.keys(storagePayload) };
+diff --git a/extension/config-sync.test.js b/extension/config-sync.test.js
+index 183a2ff..da08523 100644
+--- a/extension/config-sync.test.js
++++ b/extension/config-sync.test.js
+@@ -51,6 +51,49 @@ test('STORAGE_KEYS includes popupView so popup view memory survives export/impor
+   assert.ok(STORAGE_KEYS.includes('popupView'), 'popupView must round-trip through config export/import');
+ });
+ 
++// @lat: [[quotes#Settings migration and backups]]
++test('quote settings survive legacy imports while weather data is neither imported nor exported', async () => {
++  const quotePreferences = { quoteSource: 'custom', quoteCategory: 'poetry', customQuotes: 'Keep going. | Notes' };
++  const legacy = { ...quotePreferences, city: { name: 'Shanghai', latitude: 31.23, longitude: 121.47 }, weatherEnabled: true };
++  await withMockStorage({ deskEnvironmentPreferences: legacy, deskWeatherCache: { private: 'cache' } }, async store => {
++    const json = await exportConfig();
++    const data = JSON.parse(json);
++    assert.deepEqual(data.quotePreferences, quotePreferences);
++    assert.equal('deskEnvironmentPreferences' in data, false);
++    assert.equal('deskWeatherCache' in data, false);
++    assert.equal(json.includes('Shanghai'), false);
++    await importConfig(JSON.stringify({ deskEnvironmentPreferences: legacy }));
++    assert.deepEqual(store.quotePreferences, quotePreferences);
++    assert.equal('deskEnvironmentPreferences' in store, false);
++    assert.equal('deskWeatherCache' in store, false);
++    await importConfig(JSON.stringify({ quotePreferences: null }));
++    assert.equal(store.quotePreferences, null);
++    await importConfig(json);
++    assert.deepEqual(store.quotePreferences, quotePreferences);
++    await assert.rejects(importConfig(JSON.stringify({ quotePreferences: [] })), /invalid value/);
++    await assert.rejects(importConfig(JSON.stringify({ deskEnvironmentPreferences: [] })), /invalid value/);
++    assert.deepEqual(store.quotePreferences, quotePreferences);
++  });
++});
++
++// @lat: [[bookmarks#Preference backups]]
++test('bookmark home choices round-trip without exporting or rewriting native bookmarks', async () => {
++  const bookmarkPreferences = { homeIds: ['native-id-2', 'native-id-1'] };
++  await withMockStorage({ bookmarkPreferences }, async (store) => {
++    const json = await exportConfig();
++    assert.deepEqual(JSON.parse(json).bookmarkPreferences, bookmarkPreferences);
++    assert.equal('bookmarks' in JSON.parse(json), false);
++    await importConfig(JSON.stringify({ version: CONFIG_VERSION, bookmarkPreferences: { homeIds: [] } }));
++    assert.deepEqual(store.bookmarkPreferences, { homeIds: [] });
++    await importConfig(json);
++    assert.deepEqual(store.bookmarkPreferences, bookmarkPreferences);
++    await assert.rejects(importConfig(JSON.stringify({ bookmarkPreferences: { homeIds: [123] } })), /invalid value/);
++    assert.deepEqual(store.bookmarkPreferences, bookmarkPreferences);
++    await importConfig(JSON.stringify({ bookmarkPreferences: null }));
++    assert.equal(store.bookmarkPreferences, null);
++  });
++});
++
+ test('exportConfig returns the complete versioned configuration with custom icons', async () => {
+   const initial = {
+     themePreferences: { mode: 'dark', paletteId: 'sage' },
+@@ -177,6 +220,8 @@ test('importConfig writes the complete configuration to storage', async () => {
+     importedChromeSessionGroups: { entries: [] },
+     deferredTriggerPosition: { top: null },
+     popupView: 'tabs',
++    bookmarkPreferences: { homeIds: ['bookmark-1'] },
++    quotePreferences: { quoteSource: 'custom', quoteCategory: 'all', customQuotes: 'Hello | Notes' },
+   };
+   const jsonString = JSON.stringify(incoming);
+ 
+diff --git a/extension/dashboard-runtime.js b/extension/dashboard-runtime.js
+index cab1102..1009fc4 100644
+--- a/extension/dashboard-runtime.js
++++ b/extension/dashboard-runtime.js
+@@ -901,10 +901,12 @@ function setHitokotoContent(textEl, fromEl, data) {
+ }
+ 
+ function renderCachedHitokoto(textEl, fromEl) {
++  if (globalThis.TabHarborQuotes) return globalThis.TabHarborQuotes.renderCachedQuote();
+   return setHitokotoContent(textEl, fromEl, getHitokotoCache()[0]);
+ }
+ 
+ function refreshHitokotoInBackground(textEl, fromEl) {
++  if (globalThis.TabHarborQuotes) { void globalThis.TabHarborQuotes.refreshQuote(true); return; }
+   fetchHitokoto().then(data => {
+     if (typeof themePreferences !== 'undefined' && themePreferences.hitokotoEnabled === false) return;
+     const entry = addHitokotoToCache(data);
+@@ -917,6 +919,7 @@ function refreshHitokotoInBackground(textEl, fromEl) {
+ }
+ 
+ function warmHitokotoCacheInBackground() {
++  if (globalThis.TabHarborQuotes) { void globalThis.TabHarborQuotes.refreshQuote(); return; }
+   fetchHitokoto().then(data => {
+     if (typeof themePreferences !== 'undefined' && themePreferences.hitokotoEnabled === false) return;
+     addHitokotoToCache(data);
+@@ -3739,8 +3742,8 @@ async function focusTab(url, tabId = null) {
+ /**
+  * normalizeNewTabUrlForComparison(url)
+  *
+- * The focus-redirect appends `?focus=1` to the new-tab page URL (see
+- * focus-redirect.js). A Tab Harbor new-tab page may therefore appear with or
++ * Older versions appended `?focus=1` to the new-tab page URL. Restored
++ * Tab Harbor new-tab pages may therefore still appear with or
+  * without that query across different tabs/windows. Strip query + hash so the
+  * comparison identifies the page regardless of the focus parameter.
+  */
+@@ -5196,6 +5199,9 @@ function renderWorkspaceThemeTools() {
+           </div>
+         </div>
+         <div class="theme-menu-panel" id="themeMenuFeaturesPanel" role="tabpanel" aria-labelledby="themeMenuFeaturesTab" data-theme-menu-panel="features" hidden>
++          <div class="theme-menu-section">
++            <button class="theme-menu-action is-secondary" type="button" data-quote-action="settings" aria-haspopup="dialog" aria-controls="quoteSettingsDialog">${runtimeT ? runtimeT('deskSettingsTitle') : 'Quote settings'}</button>
++          </div>
+           <div class="theme-menu-section">
+             <label class="theme-menu-toggle-label theme-menu-toggle-button-row">
+               <button class="theme-toggle-switch ${chromeTabGroupsEnabled ? 'is-active' : ''}" type="button" data-action="toggle-chrome-tab-groups" aria-pressed="${chromeTabGroupsEnabled ? 'true' : 'false'}" aria-label="${runtimeT ? runtimeT('chromeTabGroupsLabel') : 'Chrome tab groups'}"></button>
+@@ -6153,12 +6159,6 @@ document.addEventListener('click', async (e) => {
+   if (action === 'toggle-auto-focus-search') {
+     const nextEnabled = !(typeof themePreferences !== 'undefined' && themePreferences.autoFocusSearchEnabled);
+     await saveThemePreferences({ autoFocusSearchEnabled: nextEnabled });
+-    // Mirror the toggle into localStorage so focus-redirect.js (the first
+-    // <head> script, which runs before chrome.storage is readable) can decide
+-    // synchronously whether to self-navigate. '0' = off.
+-    try {
+-      localStorage.setItem('tabHarborAutoFocusSearch', nextEnabled ? '1' : '0');
+-    } catch { /* ignore */ }
+     const toggleSwitch = document.querySelector('[data-action="toggle-auto-focus-search"]');
+     if (toggleSwitch) {
+       toggleSwitch.classList.toggle('is-active', nextEnabled);
+@@ -8051,12 +8051,6 @@ async function initializeDashboardRuntime() {
+ 
+   // Search-field auto-focus + inline suggestions.
+   const autoFocusEnabled = !(typeof themePreferences !== 'undefined' && themePreferences.autoFocusSearchEnabled === false);
+-  // Mirror the toggle into localStorage so focus-redirect.js (head-first,
+-  // runs before chrome.storage is readable) sees the persisted value on every
+-  // load — not only when the user toggles it here. '0' = off.
+-  try {
+-    localStorage.setItem('tabHarborAutoFocusSearch', autoFocusEnabled ? '1' : '0');
+-  } catch { /* ignore */ }
+   setupSearchSuggestions();
+   if (autoFocusEnabled) {
+     focusSearchFieldOnForeground();
+diff --git a/extension/focus-redirect.js b/extension/focus-redirect.js
+index fc94c26..bf3e4bf 100644
+--- a/extension/focus-redirect.js
++++ b/extension/focus-redirect.js
+@@ -1,36 +1,22 @@
+ 'use strict';
+ 
+-/**
+- * focus-redirect.js — new-tab focus workaround
+- *
+- * Chrome's documented behavior: when the user creates a NEW tab (Ctrl+T), the
+- * address bar always receives focus first, and a new-tab override page cannot
+- * reliably claim it. Refreshing or navigating to the same page does NOT trigger
+- * that behavior, which is why a plain focus() call works after a reload but
+- * not after Ctrl+T.
+- *
+- * The community-verified workaround (Stack Overflow 16684663) is to force one
+- * self-navigation: loading the page with a `?focus=1` query makes it a
+- * navigated page instead of a freshly-created new-tab page, after which Chrome
+- * no longer pins focus to the address bar and focus() (or the autofocus
+- * attribute) takes effect.
+- *
+- * This script must run after the startup theme and before dashboard scripts so the redirect happens
+- * before any dashboard logic runs. It is intentionally small and dependency
+- * free. location.replace() starts an immediate navigation; the current page is
+- * torn down before later scripts meaningfully run.
+- */
+-
+-(function focusRedirectOnce() {
+-  // When the auto-focus search toggle is off (mirrored from chrome.storage into
+-  // localStorage by the settings UI), do not self-navigate: the tab stays a
+-  // plain new-tab page (address bar keeps showing chrome://newtab/) and the
+-  // search field is not auto-focused.
+-  try {
+-    if (localStorage.getItem('tabHarborAutoFocusSearch') === '0') return;
+-  } catch { /* ignore */ }
+-
+-  if (location.search.indexOf('focus=1') !== -1) return;
+-  const target = `${location.pathname}?focus=1${location.hash}`;
+-  location.replace(target);
++// Keep the native new-tab URL. Only recover restored legacy focus URLs.
++(function recoverLegacyNewTab() {
++  if (location.protocol !== 'chrome-extension:') return;
++  const original = new URL(location.href);
++  if (!original.searchParams.getAll('focus').includes('1')) return;
++  const tabs = globalThis.chrome?.tabs;
++  if (!tabs?.getCurrent || !tabs.get || !tabs.update) return;
++  globalThis.TabHarborNewTabRecovery = (async () => {
++    try {
++      const current = await tabs.getCurrent();
++      if (!Number.isInteger(current?.id)) return false;
++      const live = await tabs.get(current.id);
++      const url = new URL(live.url || '');
++      if (url.protocol !== original.protocol || url.host !== original.host
++        || url.pathname !== original.pathname || !url.searchParams.getAll('focus').includes('1')) return false;
++      await tabs.update(current.id, { url: 'chrome://newtab/' });
++      return true;
++    } catch { return false; }
++  })();
+ })();
+diff --git a/extension/focus-redirect.test.js b/extension/focus-redirect.test.js
+index 5d0950c..4e20e6a 100644
+--- a/extension/focus-redirect.test.js
++++ b/extension/focus-redirect.test.js
+@@ -1,42 +1,56 @@
+ 'use strict';
+-
+-// Behavioral tests for the new-tab focus redirect (extension/focus-redirect.js).
+-// The script must: (1) do nothing when ?focus=1 is already present (the
+-// post-redirect load), and (2) replace the location with ?focus=1 otherwise.
+-
+ const test = require('node:test');
+ const assert = require('node:assert/strict');
+ const fs = require('node:fs');
+ const path = require('node:path');
+-
++const vm = require('node:vm');
+ const code = fs.readFileSync(path.join(__dirname, 'focus-redirect.js'), 'utf8');
+-
+-function runRedirect({ search = '', pathname = '/index.html', hash = '' }) {
+-  let replacedWith = null;
+-  const location = {
+-    search,
+-    pathname,
+-    hash,
+-    replace(target) {
+-      replacedWith = target;
+-    },
+-  };
+-  const fn = new Function('location', code);
+-  fn(location);
+-  return replacedWith;
++const extension = 'chrome-extension://test-extension-id/index.html';
++async function run({ href = extension, liveUrl = href, tabId = 7, autofocus = '1', failure } = {}) {
++  const updates = [];
++  let reads = 0;
++  const context = vm.createContext({ URL,
++    location: { href, protocol: new URL(href).protocol, replace: () => { throw new Error('Unexpected page navigation'); } },
++    localStorage: { getItem: () => autofocus },
++    chrome: { tabs: {
++      async getCurrent() { reads++; if (failure === 'getCurrent') throw new Error('Context gone'); return { id: tabId }; },
++      async get(id) { return { id, url: liveUrl }; },
++      async update(id, payload) { if (failure === 'update') throw new Error('Tab closed'); updates.push({ id, ...payload }); },
++    } },
++  });
++  vm.runInContext(code, context);
++  return { updates, reads, recovered: await context.TabHarborNewTabRecovery };
+ }
+-
+-test('focus-redirect: no query → replaces with ?focus=1 (keeps hash)', () => {
+-  const target = runRedirect({ search: '', pathname: '/index.html', hash: '#x' });
+-  assert.equal(target, '/index.html?focus=1#x');
++// @lat: [[startup#Native new-tab URL]]
++test('fresh tabs never navigate regardless of search-focus preference', async () => {
++  for (const autofocus of ['1', '0', null]) for (const href of [extension, `${extension}#work`, `${extension}?other=1`]) {
++    const result = await run({ href, autofocus });
++    assert.equal(result.reads, 0); assert.deepEqual(result.updates, []);
++  }
+ });
+-
+-test('focus-redirect: ?focus=1 already present → does nothing', () => {
+-  const target = runRedirect({ search: '?focus=1', pathname: '/index.html', hash: '' });
+-  assert.equal(target, null);
++test('legacy focus URLs recover the same tab to the native new-tab URL once', async () => {
++  for (const href of [`${extension}?focus=1`, `${extension}?other=1&focus=1#work`, 'chrome-extension://test-extension-id/extension/index.html?focus=1']) {
++    const result = await run({ href });
++    assert.equal(result.recovered, true);
++    assert.deepEqual(result.updates, [{ id: 7, url: 'chrome://newtab/' }]);
++    assert.deepEqual((await run()).updates, []);
++  }
+ });
+-
+-test('focus-redirect: ?focus=1 with other params → does nothing', () => {
+-  const target = runRedirect({ search: '?a=1&focus=1', pathname: '/index.html', hash: '' });
+-  assert.equal(target, null);
++test('legacy recovery preserves tabs that navigated elsewhere', async () => {
++  for (const liveUrl of ['https://example.com', 'chrome://newtab/', extension, 'chrome-extension://another/index.html?focus=1', 'chrome-extension://test-extension-id/options.html?focus=1']) {
++    const result = await run({ href: `${extension}?focus=1`, liveUrl });
++    assert.equal(result.recovered, false); assert.deepEqual(result.updates, []);
++  }
++});
++test('web and local test pages are never redirected', async () => {
++  for (const href of ['https://example.com/?focus=1', 'file:///tmp/index.html?focus=1', 'chrome://newtab/']) {
++    const result = await run({ href }); assert.equal(result.reads, 0); assert.deepEqual(result.updates, []);
++  }
++});
++test('lookalike parameters, missing tabs and API errors are handled without navigation', async () => {
++  for (const href of [`${extension}?focus=0`, `${extension}?ref=focus=1`]) assert.equal((await run({ href })).reads, 0);
++  for (const options of [{ tabId: null }, { failure: 'getCurrent' }, { failure: 'update' }]) {
++    const result = await run({ href: `${extension}?focus=1`, ...options });
++    assert.equal(result.recovered, false); assert.deepEqual(result.updates, []);
++  }
+ });
+diff --git a/extension/i18n.js b/extension/i18n.js
+index dded9f1..240cfa7 100644
+--- a/extension/i18n.js
++++ b/extension/i18n.js
+@@ -27,6 +27,63 @@
+ 
+   const i18nMessages = {
+     en: {
++      deskSettingsTitle: "Quote settings",
++      deskQuotesTitle: "Quotes",
++      deskShowQuotes: "Show quotes",
++      deskQuoteSource: "Source",
++      deskSourceHitokoto: "Hitokoto (online)",
++      deskSourceCustom: "My quotes (local)",
++      deskQuoteCategory: "Category",
++      deskCategoryAll: "All",
++      deskCategoryLiterature: "Literature",
++      deskCategoryPoetry: "Poetry",
++      deskCategoryFilm: "Film & TV",
++      deskCategoryPhilosophy: "Philosophy",
++      deskCustomQuotes: "One quote per line; optional source after |",
++      deskCustomQuotePlaceholder: "Leave room for the things that matter. | My notes",
++      deskQuoteSourceHint: "The original quotes come from Hitokoto (v1.hitokoto.cn). My quotes stay local and make no quote-service requests.",
++      deskNextQuote: "Another quote",
++      deskQuoteSettings: "Quote settings",
++      deskCustomQuoteEmpty: "Add your quotes in Quote settings.",
++      deskQuoteLoading: "Loading a quote…",
++      deskQuoteUnavailable: "No quote available. Try Another quote.",
++      deskQuoteFetchFailed: "Quote service unavailable. Cached text is kept when available.",
++      deskCustomQuoteRequired: "Add at least one quote, or turn off Show quotes.",
++      deskSaveFailed: "Could not save all settings. Some may already be saved; try again.",
++
++      bookmarksTitle: "Everyday bookmarks",
++      bookmarksMore: "More bookmarks",
++      bookmarksHomeEmpty: "Star bookmarks in More bookmarks to keep them here.",
++      bookmarksDialogHint: "Organize Chrome bookmarks. Star the ones you want on your desk.",
++      bookmarksClose: "Close",
++      bookmarksSearch: "Search all bookmarks and folders",
++      bookmarksNewFolder: "New folder",
++      bookmarksNewLink: "New bookmark",
++      bookmarksRefresh: "Refresh",
++      bookmarksFolders: "Bookmark folders",
++      bookmarksAllFolders: "All folders",
++      bookmarksUntitled: "Untitled folder",
++      bookmarksSearchResults: "{count} results",
++      bookmarksEdit: "Edit / move",
++      bookmarksEditNamed: "Edit {name}",
++      bookmarksPinNamed: "Show {name} on the home page",
++      bookmarksUnpinNamed: "Hide {name} from the home page",
++      bookmarksReadonly: "Read only",
++      bookmarksNoResults: "No matching bookmarks or folders.",
++      bookmarksFolderEmpty: "This folder is empty.",
++      bookmarksOperationFailed: "Could not complete the action. Refresh and try again.",
++      bookmarksLoadFailed: "Could not load bookmarks. Reload the extension with bookmark access, then open this page again.",
++      bookmarksNoWritableFolder: "No editable bookmark folder is available.",
++      bookmarksName: "Name",
++      bookmarksUrl: "Address",
++      bookmarksDestination: "Folder",
++      bookmarksShowOnHome: "Show on the home page",
++      bookmarksTitleRequired: "Enter a name.",
++      bookmarksUnsupportedUrl: "Use an http, https, file, ftp, chrome, edge, or about address.",
++      bookmarksSaved: "Saved to Chrome bookmarks.",
++      bookmarksSaveFailed: "Could not save all changes. Some changes may already be saved; check the folder and try again.",
++      bookmarksHomeUpdated: "Home page bookmarks updated.",
++
+       emptyTitle: 'Inbox zero, but for tabs.',
+       emptySubtitle: "You're free.",
+       greetingMorning: 'Good morning',
+@@ -304,6 +361,63 @@
+       toastSessionActionFailed: 'Could not update saved tabs',
+     },
+     'zh-CN': {
++      deskSettingsTitle: "名言设置",
++      deskQuotesTitle: "名言 / 一言",
++      deskShowQuotes: "显示名言",
++      deskQuoteSource: "句子来源",
++      deskSourceHitokoto: "一言（在线）",
++      deskSourceCustom: "我的句子（本地）",
++      deskQuoteCategory: "句子分类",
++      deskCategoryAll: "全部",
++      deskCategoryLiterature: "文学",
++      deskCategoryPoetry: "诗词",
++      deskCategoryFilm: "影视",
++      deskCategoryPhilosophy: "哲学",
++      deskCustomQuotes: "每行一句，可在 | 后填写出处",
++      deskCustomQuotePlaceholder: "把注意力留给真正重要的事。 | 我的笔记",
++      deskQuoteSourceHint: "原有句子来自一言（v1.hitokoto.cn）。选择“我的句子”后在本地轮换，不向句子服务发起请求。",
++      deskNextQuote: "换一句",
++      deskQuoteSettings: "名言设置",
++      deskCustomQuoteEmpty: "在“名言设置”中添加自己的句子。",
++      deskQuoteLoading: "正在获取句子…",
++      deskQuoteUnavailable: "暂无句子，点击“换一句”重试。",
++      deskQuoteFetchFailed: "句子服务暂不可用，有缓存时会保留上次内容。",
++      deskCustomQuoteRequired: "请至少填写一句话，或关闭“显示名言”。",
++      deskSaveFailed: "未能保存全部设置，部分设置可能已生效，请重试。",
++
++      bookmarksTitle: "常用书签",
++      bookmarksMore: "更多书签",
++      bookmarksHomeEmpty: "在“更多书签”中点亮星标，就能把常用书签放到这里。",
++      bookmarksDialogHint: "直接整理 Chrome 书签，点亮星标即可在首页显示。",
++      bookmarksClose: "关闭",
++      bookmarksSearch: "搜索所有书签和文件夹",
++      bookmarksNewFolder: "新建文件夹",
++      bookmarksNewLink: "新建书签",
++      bookmarksRefresh: "刷新",
++      bookmarksFolders: "书签文件夹",
++      bookmarksAllFolders: "所有文件夹",
++      bookmarksUntitled: "未命名文件夹",
++      bookmarksSearchResults: "{count} 个结果",
++      bookmarksEdit: "编辑 / 移动",
++      bookmarksEditNamed: "编辑 {name}",
++      bookmarksPinNamed: "在首页显示 {name}",
++      bookmarksUnpinNamed: "从首页收起 {name}",
++      bookmarksReadonly: "只读",
++      bookmarksNoResults: "没有找到匹配的书签或文件夹。",
++      bookmarksFolderEmpty: "此文件夹为空。",
++      bookmarksOperationFailed: "操作未完成，请刷新后重试。",
++      bookmarksLoadFailed: "无法读取书签。请重新加载扩展并允许访问书签，然后重新打开此页。",
++      bookmarksNoWritableFolder: "当前没有可编辑的书签文件夹。",
++      bookmarksName: "名称",
++      bookmarksUrl: "网址",
++      bookmarksDestination: "所在文件夹",
++      bookmarksShowOnHome: "在首页显示",
++      bookmarksTitleRequired: "请输入名称。",
++      bookmarksUnsupportedUrl: "请输入 http、https、file、ftp、chrome、edge 或 about 网址。",
++      bookmarksSaved: "已保存到 Chrome 书签。",
++      bookmarksSaveFailed: "未能保存全部更改，部分更改可能已生效。请检查所在文件夹后重试。",
++      bookmarksHomeUpdated: "首页书签已更新。",
++
+       emptyTitle: '标签页清零了。',
+       emptySubtitle: '你现在很轻松。',
+       greetingMorning: '早上好',
+@@ -765,6 +879,7 @@
+     }
+ 
+     nodes.forEach(textNode => {
++      if (textNode.parentElement?.closest('[translate="no"]')) return;
+       const nextValue = i18nLocalizeText(textNode.nodeValue || '');
+       if (nextValue !== textNode.nodeValue) {
+         textNode.nodeValue = nextValue;
+diff --git a/extension/index.html b/extension/index.html
+index b8c91f6..1f38451 100644
+--- a/extension/index.html
++++ b/extension/index.html
+@@ -13,10 +13,7 @@
+   <script src="theme-palettes.js"></script>
+   <script src="theme-startup.js"></script>
+ 
+-  <!-- New-tab focus workaround: must run before dashboard scripts. On a fresh
+-       Ctrl+T tab Chrome pins focus to the address bar; a one-time self
+-       navigation (?focus=1) turns the page into a navigated page so the
+-       search field can claim focus. See focus-redirect.js. -->
++  <!-- Fresh new tabs keep the native URL. Only legacy focus URLs need recovery. -->
+   <script src="focus-redirect.js"></script>
+ 
+   <!-- Fetch optional fonts without blocking startup; app.js enables them after mount. -->
+@@ -26,6 +23,8 @@
+     rel="stylesheet" media="print" id="optionalFonts">
+ 
+   <link rel="stylesheet" href="style.css">
++  <link rel="stylesheet" href="bookmarks.css">
++  <link rel="stylesheet" href="quotes.css">
+ </head>
+ 
+ <body>
+@@ -35,6 +34,19 @@
+ 
+     <main class="workspace-page is-active" id="homePage" data-workspace-page="home">
+ 
++    <section class="bookmarks-section" id="bookmarksSection" aria-labelledby="bookmarkHomeTitle" hidden>
++      <div class="section-header bookmark-home-header">
++        <h2 id="bookmarkHomeTitle" data-i18n="bookmarksTitle">Everyday bookmarks</h2>
++        <div class="section-line"></div>
++        <span class="section-count" id="bookmarkHomeCount">0</span>
++        <button class="bookmark-more" type="button" data-bm-action="more" aria-haspopup="dialog"
++          aria-controls="bookmarksDialog" data-i18n="bookmarksMore">More bookmarks</button>
++      </div>
++      <div class="bookmark-home-grid" id="bookmarkHomeList"></div>
++      <p class="bookmark-empty" id="bookmarkHomeEmpty" data-i18n="bookmarksHomeEmpty">Star bookmarks in More bookmarks to keep them here.</p>
++      <p class="bookmark-error" id="bookmarkHomeError" role="alert" hidden></p>
++    </section>
++
+     <!-- ================================================================
+        MAIN CONTENT AREA — left column for open tabs, right rail for
+        greeting/date + drawer controls
+@@ -61,8 +73,13 @@
+             <div class="date" id="dateDisplay"></div>
+           </div>
+           <div class="hitokoto" id="hitokoto" style="display:none" aria-live="polite" role="note">
+-            <span class="hitokoto-text" id="hitokotoText"></span>
+-            <span class="hitokoto-from" id="hitokotoFrom"></span>
++            <span class="hitokoto-text" id="hitokotoText" translate="no"></span>
++            <span class="hitokoto-from" id="hitokotoFrom" translate="no"></span>
++            <span class="quote-controls" id="quoteControls">
++              <button type="button" id="quoteNextButton" data-quote-action="next-quote" data-i18n="deskNextQuote">Another quote</button>
++              <button type="button" data-quote-action="settings" aria-haspopup="dialog" aria-controls="quoteSettingsDialog" data-i18n="deskQuoteSettings">Quote settings</button>
++              <span id="quoteStatus" class="quote-status" role="status"></span>
++            </span>
+           </div>
+           <form class="header-search" id="headerSearchForm">
+             <label class="header-search-label" for="headerSearchInput">Search the web</label>
+@@ -354,6 +371,85 @@
+     </svg>
+   </button>
+ 
++  <dialog class="quote-settings-dialog" id="quoteSettingsDialog" aria-labelledby="quoteSettingsTitle">
++    <div class="quote-settings-header">
++      <h2 id="quoteSettingsTitle" data-i18n="deskSettingsTitle">Quote settings</h2>
++      <button type="button" data-quote-action="close" data-i18n="bookmarksClose">Close</button>
++    </div>
++    <form id="quoteSettingsForm">
++      <fieldset id="quoteSettingsFields">
++        <section class="quote-settings-section" aria-labelledby="deskQuotesTitle">
++          <h3 id="deskQuotesTitle" data-i18n="deskQuotesTitle">Quotes</h3>
++          <label class="quote-checkbox"><input type="checkbox" name="quotesEnabled"><span data-i18n="deskShowQuotes">Show quotes</span></label>
++          <label class="quote-field"><span data-i18n="deskQuoteSource">Source</span>
++            <select name="quoteSource" id="quoteSource">
++              <option value="hitokoto" data-i18n="deskSourceHitokoto">Hitokoto (online)</option>
++              <option value="custom" data-i18n="deskSourceCustom">My quotes (local)</option>
++            </select>
++          </label>
++          <label class="quote-field" id="quoteCategoryField"><span data-i18n="deskQuoteCategory">Category</span>
++            <select name="quoteCategory">
++              <option value="all" data-i18n="deskCategoryAll">All</option>
++              <option value="literature" data-i18n="deskCategoryLiterature">Literature</option>
++              <option value="poetry" data-i18n="deskCategoryPoetry">Poetry</option>
++              <option value="film" data-i18n="deskCategoryFilm">Film &amp; TV</option>
++              <option value="philosophy" data-i18n="deskCategoryPhilosophy">Philosophy</option>
++            </select>
++          </label>
++          <label class="quote-field" id="customQuotesField" hidden><span data-i18n="deskCustomQuotes">One quote per line; optional source after |</span>
++            <textarea name="customQuotes" rows="5" maxlength="20000" data-i18n-placeholder="deskCustomQuotePlaceholder" placeholder="Leave room for the things that matter. | My notes"></textarea>
++          </label>
++          <p class="quote-settings-hint" data-i18n="deskQuoteSourceHint">The original quotes come from Hitokoto (v1.hitokoto.cn). My quotes stay local and make no quote-service requests.</p>
++        </section>
++        <p class="quote-settings-error" id="quoteSettingsStatus" role="alert"></p>
++        <div class="quote-settings-actions">
++          <button type="button" data-quote-action="close" data-i18n="cancelButton">Cancel</button>
++          <button class="quote-settings-save" type="submit" data-i18n="saveButton">Save</button>
++        </div>
++      </fieldset>
++    </form>
++  </dialog>
++
++  <dialog class="bookmarks-dialog" id="bookmarksDialog" aria-labelledby="bookmarkDialogTitle">
++    <div class="bookmark-dialog-header">
++      <div>
++        <h2 id="bookmarkDialogTitle" data-i18n="bookmarksMore">More bookmarks</h2>
++        <p data-i18n="bookmarksDialogHint">Organize Chrome bookmarks. Star the ones you want on your desk.</p>
++      </div>
++      <button type="button" data-bm-action="close" data-i18n="bookmarksClose">Close</button>
++    </div>
++    <div class="bookmark-toolbar">
++      <input id="bookmarkSearch" type="search" autofocus autocomplete="off"
++        data-i18n-placeholder="bookmarksSearch" data-i18n-aria-label="bookmarksSearch"
++        placeholder="Search all bookmarks and folders" aria-controls="bookmarkManagerList">
++      <button id="bookmarkNewFolder" type="button" data-bm-action="new-folder" data-i18n="bookmarksNewFolder">New folder</button>
++      <button id="bookmarkNewLink" type="button" data-bm-action="new-link" data-i18n="bookmarksNewLink">New bookmark</button>
++      <button type="button" data-bm-action="retry" data-i18n="bookmarksRefresh">Refresh</button>
++    </div>
++    <div class="bookmark-browser">
++      <nav class="bookmark-folders" id="bookmarkFolders" data-i18n-aria-label="bookmarksFolders" aria-label="Bookmark folders"></nav>
++      <section class="bookmark-folder-content" aria-labelledby="bookmarkCurrentFolder">
++        <h3 id="bookmarkCurrentFolder"></h3>
++        <div id="bookmarkManagerList"></div>
++      </section>
++    </div>
++    <form class="bookmark-editor" id="bookmarkEditor" hidden>
++      <h3 id="bookmarkEditorTitle"></h3>
++      <fieldset id="bookmarkEditorFields">
++        <label><span data-i18n="bookmarksName">Name</span><input name="title" type="text" required maxlength="1000" autocomplete="off"></label>
++        <label id="bookmarkUrlField"><span data-i18n="bookmarksUrl">Address</span><input name="url" type="text" inputmode="url" required autocomplete="off" spellcheck="false"></label>
++        <label><span data-i18n="bookmarksDestination">Folder</span><select name="parentId" required></select></label>
++        <label class="bookmark-home-checkbox" id="bookmarkPinnedField"><input name="home" type="checkbox"><span data-i18n="bookmarksShowOnHome">Show on the home page</span></label>
++        <p class="bookmark-error" id="bookmarkEditorError" role="alert"></p>
++        <div class="bookmark-editor-actions">
++          <button type="button" data-bm-action="cancel" data-i18n="cancelButton">Cancel</button>
++          <button class="bookmark-save" type="submit" data-i18n="saveButton">Save</button>
++        </div>
++      </fieldset>
++    </form>
++    <p class="bookmark-status" id="bookmarkStatus" role="status" aria-live="polite"></p>
++  </dialog>
++
+   <!-- Checked-in defaults + optional local overrides -->
+   <script src="config.js"></script>
+   <script src="config-loader.js"></script>
+@@ -367,6 +463,7 @@
+   <script src="list-order.js"></script>
+   <script src="background-image.js"></script>
+   <script src="i18n.js"></script>
++  <script src="quotes-model.js"></script>
+   <script src="ui-helpers.js"></script>
+   <script src="tab-url-utils.js"></script>
+   <script src="search-suggestions.js"></script>
+@@ -386,7 +483,10 @@
+   <script src="drawer-manager.js"></script>
+   <script src="chrome-tab-groups-import.js"></script>
+   <script src="chrome-tab-groups-sync.js"></script>
++  <script src="quotes-manager.js"></script>
+   <script src="dashboard-runtime.js"></script>
++  <script src="bookmarks-model.js"></script>
++  <script src="bookmarks-manager.js"></script>
+ 
+   <!-- Main dashboard logic — loads last so the DOM is ready -->
+   <script src="app.js"></script>
+diff --git a/extension/manifest-sync.test.js b/extension/manifest-sync.test.js
+index c8b8bc6..bfef806 100644
+--- a/extension/manifest-sync.test.js
++++ b/extension/manifest-sync.test.js
+@@ -38,6 +38,11 @@ test('root manifest mirrors extension manifest on permissions array', () => {
+   );
+ });
+ 
++test('root and extension request only only the fixed quote host without weather services', () => {
++  assert.deepEqual(rootManifest.host_permissions, extensionManifest.host_permissions);
++  assert.deepEqual(extensionManifest.host_permissions, ['https://v1.hitokoto.cn/*']);
++});
++
+ test('root manifest mirrors extension manifest on icon sizes', () => {
+   assert.deepEqual(
+     Object.keys(rootManifest.icons || {}).sort(),
+diff --git a/extension/manifest.json b/extension/manifest.json
+index 73ba8fa..0d9ddde 100644
+--- a/extension/manifest.json
++++ b/extension/manifest.json
+@@ -10,8 +10,10 @@
+     "history",
+     "clipboardRead",
+     "tabGroups",
+-    "favicon"
++    "favicon",
++    "bookmarks"
+   ],
++  "host_permissions": ["https://v1.hitokoto.cn/*"],
+   "chrome_url_overrides": { "newtab": "index.html" },
+   "background": { "service_worker": "background.js" },
+   "action": {
+diff --git a/extension/quotes-manager.js b/extension/quotes-manager.js
+new file mode 100644
+index 0000000..c467754
+--- /dev/null
++++ b/extension/quotes-manager.js
+@@ -0,0 +1,204 @@
++'use strict';
++
++(function attachQuotes(scope) {
++  const model = scope.TabHarborQuotesModel;
++  const byId = id => document.getElementById(id);
++  const t = (key, vars) => scope.TabHarborI18n.t(key, vars);
++  let preferences = model.normalizePreferences(null), quote = null;
++  let quoteController, quotePromise, quoteVersion = 0;
++  let mounted = false, saving = false, returnFocus, settingsLoaded = false;
++  const quoteCacheKey = 'deskQuoteCache';
++  const ready = (async () => {
++    try {
++      const stored = await chrome.storage.local.get([model.PREFERENCES_KEY, model.LEGACY_PREFERENCES_KEY, 'deskWeatherCache']);
++      const current = stored[model.PREFERENCES_KEY];
++      preferences = model.normalizePreferences(current === undefined ? stored[model.LEGACY_PREFERENCES_KEY] : current);
++      settingsLoaded = true;
++      // Preserve the old local quote source before discarding retired settings.
++      // A failed preference write must not delete the only copy of local text.
++      if (current === undefined || JSON.stringify(current) !== JSON.stringify(preferences)) {
++        await chrome.storage.local.set({ [model.PREFERENCES_KEY]: preferences });
++      }
++      await chrome.storage.local.remove([model.LEGACY_PREFERENCES_KEY, 'deskWeatherCache']);
++    } catch (error) { console.warn('Quote settings migration unavailable:', error); }
++  })();
++
++  async function fetchJson(url, controller) {
++    const timeout = setTimeout(() => controller.abort(), 8000);
++    try {
++      const response = await fetch(url, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
++      if (!response.ok) throw new Error(`Service returned ${response.status}`);
++      return await response.json();
++    } finally { clearTimeout(timeout); }
++  }
++
++  function quotesEnabled() { return scope.TabOutThemeControls?.getThemePreferences?.().hitokotoEnabled !== false; }
++
++  function cachedQuote() {
++    try {
++      const cached = JSON.parse(localStorage.getItem(quoteCacheKey) || 'null');
++      if (cached?.category === preferences.quoteCategory) return model.normalizeQuote(cached.entry);
++      if (preferences.quoteCategory === 'all') {
++        const legacy = JSON.parse(localStorage.getItem('hitokotoCache') || '[]');
++        return model.normalizeQuote(legacy?.[0]);
++      }
++    } catch { /* Cached remote text is optional. */ }
++    return null;
++  }
++
++  function renderQuote() {
++    const container = byId('hitokoto');
++    const text = byId('hitokotoText');
++    const source = byId('hitokotoFrom');
++    if (!container || !text || !source) return false;
++    container.style.display = quotesEnabled() ? '' : 'none';
++    text.textContent = quote?.hitokoto || t(preferences.quoteSource === 'custom' ? 'deskCustomQuoteEmpty' : 'deskQuoteLoading');
++    const author = quote ? [quote.from_who, quote.from].filter(Boolean).join(' · ') : '';
++    source.textContent = author ? ` — ${author}` : '';
++    return Boolean(quote);
++  }
++
++  function renderCachedQuote() {
++    if (!quote) quote = preferences.quoteSource === 'custom'
++      ? model.nextCustomQuote(preferences.customQuotes) : cachedQuote();
++    return renderQuote();
++  }
++
++  async function refreshQuote(force = false) {
++    await ready;
++    if (!settingsLoaded || !quotesEnabled()) { renderQuote(); return; }
++    if (preferences.quoteSource === 'custom') {
++      quote = force || !quote ? model.nextCustomQuote(preferences.customQuotes, quote?.hitokoto) : quote;
++      renderQuote();
++      if (byId('quoteStatus')) byId('quoteStatus').textContent = '';
++      return;
++    }
++    if (quotePromise && !force) return quotePromise;
++    quoteController?.abort();
++    const controller = new AbortController();
++    quoteController = controller;
++    const version = ++quoteVersion;
++    const category = preferences.quoteCategory;
++    const refreshButton = byId('quoteNextButton');
++    if (refreshButton) refreshButton.disabled = true;
++    const promise = (async () => {
++      try {
++        const next = model.normalizeQuote(await fetchJson(model.quoteUrl(category), controller));
++        if (!next) throw new Error('Invalid quote response');
++        if (version !== quoteVersion || preferences.quoteSource !== 'hitokoto' || !quotesEnabled()) return;
++        quote = next;
++        try { localStorage.setItem(quoteCacheKey, JSON.stringify({ category, entry: quote })); } catch { /* Optional cache. */ }
++        renderQuote();
++        if (byId('quoteStatus')) byId('quoteStatus').textContent = '';
++      } catch (error) {
++        if (version !== quoteVersion || !quotesEnabled()) return;
++        renderQuote();
++        if (!quote) byId('hitokotoText').textContent = t('deskQuoteUnavailable');
++        if (byId('quoteStatus')) byId('quoteStatus').textContent = t('deskQuoteFetchFailed');
++      } finally {
++        if (version === quoteVersion) { quotePromise = null; if (refreshButton) refreshButton.disabled = false; }
++      }
++    })();
++    quotePromise = promise;
++    return promise;
++  }
++
++  function syncSourceFields() {
++    const custom = byId('quoteSettingsForm').elements.quoteSource.value === 'custom';
++    byId('quoteCategoryField').hidden = custom;
++    byId('customQuotesField').hidden = !custom;
++  }
++
++  function openSettings(trigger) {
++    const dialog = byId('quoteSettingsDialog');
++    if (dialog.open) return;
++    returnFocus = trigger || document.activeElement;
++    const form = byId('quoteSettingsForm');
++    form.elements.quotesEnabled.checked = quotesEnabled();
++    form.elements.quoteSource.value = preferences.quoteSource;
++    form.elements.quoteCategory.value = preferences.quoteCategory;
++    form.elements.customQuotes.value = preferences.customQuotes;
++    byId('quoteSettingsStatus').textContent = '';
++    syncSourceFields();
++    scope.TabOutThemeControls?.setThemeMenuOpen?.(false);
++    dialog.showModal();
++  }
++
++  function applyPreferences(input) {
++    const next = model.normalizePreferences(input);
++    const changed = ['quoteSource', 'quoteCategory', 'customQuotes'].some(key => next[key] !== preferences[key]);
++    if (changed) {
++      quoteVersion++;
++      quoteController?.abort();
++      quotePromise = null;
++      quote = null;
++      if (byId('quoteNextButton')) byId('quoteNextButton').disabled = false;
++    }
++    preferences = next;
++    renderCachedQuote();
++    if (changed) void refreshQuote();
++  }
++
++  async function saveSettings(event) {
++    event.preventDefault();
++    if (saving) return;
++    const form = byId('quoteSettingsForm');
++    const next = model.normalizePreferences({ quoteSource: form.elements.quoteSource.value,
++      quoteCategory: form.elements.quoteCategory.value, customQuotes: form.elements.customQuotes.value });
++    const enabled = form.elements.quotesEnabled.checked;
++    if (enabled && next.quoteSource === 'custom' && !model.parseCustomQuotes(next.customQuotes).length) {
++      byId('quoteSettingsStatus').textContent = t('deskCustomQuoteRequired'); return;
++    }
++    saving = true;
++    byId('quoteSettingsFields').disabled = true;
++    try {
++      await chrome.storage.local.set({ [model.PREFERENCES_KEY]: next });
++      await scope.TabOutThemeControls.saveThemePreferences({ hitokotoEnabled: enabled });
++      applyPreferences(next);
++      byId('quoteSettingsDialog').close();
++    } catch (error) {
++      byId('quoteSettingsStatus').textContent = t('deskSaveFailed');
++    } finally { saving = false; byId('quoteSettingsFields').disabled = false; }
++  }
++
++  async function mount() {
++    if (mounted || !byId('quoteSettingsDialog')) return;
++    mounted = true;
++    await ready;
++    const dialog = byId('quoteSettingsDialog');
++    scope.TabHarborI18n.applyDomTranslations(dialog);
++    scope.TabHarborI18n.applyDomTranslations(byId('quoteControls'));
++    document.addEventListener('click', event => {
++      const target = event.target.closest('[data-quote-action]');
++      if (!target || saving) return;
++      const action = target.dataset.quoteAction;
++      if (action === 'settings') openSettings(target);
++      if (action === 'close') dialog.close();
++      if (action === 'next-quote') void refreshQuote(true);
++    });
++    byId('quoteSettingsForm').addEventListener('submit', saveSettings);
++    byId('quoteSource').addEventListener('change', syncSourceFields);
++    dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
++    dialog.addEventListener('close', () => {
++      const target = returnFocus?.isConnected ? returnFocus : byId('themeMenuTrigger');
++      target?.focus({ preventScroll: true });
++    });
++    chrome.storage.onChanged.addListener((changes, area) => {
++      if (area !== 'local') return;
++      if (model.PREFERENCES_KEY in changes) applyPreferences(changes[model.PREFERENCES_KEY].newValue);
++      if ('themePreferences' in changes) {
++        if (!quotesEnabled()) {
++          quoteVersion++; quoteController?.abort(); quotePromise = null;
++          if (byId('quoteNextButton')) byId('quoteNextButton').disabled = false;
++        } else if (changes.themePreferences.oldValue?.hitokotoEnabled === false) {
++          renderCachedQuote(); void refreshQuote();
++        }
++        renderQuote();
++      }
++    });
++    renderCachedQuote();
++    if (preferences.quoteSource === 'custom') void refreshQuote();
++  }
++
++  scope.TabHarborQuotes = { ready, mount, refreshQuote, renderCachedQuote };
++})(globalThis);
+diff --git a/extension/quotes-migration.test.js b/extension/quotes-migration.test.js
+new file mode 100644
+index 0000000..453a42b
+--- /dev/null
++++ b/extension/quotes-migration.test.js
+@@ -0,0 +1,30 @@
++'use strict';
++
++const test = require('node:test');
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const path = require('node:path');
++const vm = require('node:vm');
++
++test('failed upgrade writes keep the original local quotes and do not delete retired settings prematurely', async () => {
++  const legacy = { quoteSource: 'custom', quoteCategory: 'poetry', customQuotes: 'My only copy | Notes',
++    city: { name: 'Old city' }, followWeather: true };
++  const store = { deskEnvironmentPreferences: legacy, deskWeatherCache: { old: true } };
++  const removed = [];
++  const nodes = { hitokoto: { style: {} }, hitokotoText: { textContent: '' }, hitokotoFrom: { textContent: '' } };
++  const context = vm.createContext({
++    console: { warn() {} }, document: { getElementById: id => nodes[id] },
++    TabHarborI18n: { t: key => key }, TabOutThemeControls: { getThemePreferences: () => ({ hitokotoEnabled: true }) },
++    chrome: { storage: { local: {
++      async get() { return store; },
++      async set() { throw new Error('Injected storage write failure'); },
++      async remove(keys) { removed.push(...keys); },
++    } } },
++  });
++  for (const file of ['quotes-model.js', 'quotes-manager.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, file), 'utf8'), context);
++  await context.TabHarborQuotes.ready;
++  context.TabHarborQuotes.renderCachedQuote();
++  assert.equal(store.deskEnvironmentPreferences.customQuotes, legacy.customQuotes);
++  assert.deepEqual(removed, []);
++  assert.equal(nodes.hitokotoText.textContent, 'My only copy');
++});
+diff --git a/extension/quotes-model.js b/extension/quotes-model.js
+new file mode 100644
+index 0000000..28c55e2
+--- /dev/null
++++ b/extension/quotes-model.js
+@@ -0,0 +1,47 @@
++'use strict';
++
++(function attachQuotesModel(scope) {
++  const PREFERENCES_KEY = 'quotePreferences';
++  const LEGACY_PREFERENCES_KEY = 'deskEnvironmentPreferences';
++  const QUOTE_CATEGORIES = { all: '', literature: 'd', poetry: 'i', film: 'h', philosophy: 'k' };
++
++  function normalizePreferences(input) {
++    const value = input && typeof input === 'object' ? input : {};
++    return {
++      quoteSource: value.quoteSource === 'custom' ? 'custom' : 'hitokoto',
++      quoteCategory: Object.hasOwn(QUOTE_CATEGORIES, value.quoteCategory) ? value.quoteCategory : 'all',
++      customQuotes: typeof value.customQuotes === 'string' ? value.customQuotes.slice(0, 20000) : '',
++    };
++  }
++
++  function parseCustomQuotes(text) {
++    return String(text || '').slice(0, 20000).split(/\r?\n/).map(line => {
++      const [content, ...source] = line.split(/[|｜]/);
++      return { hitokoto: content.trim().slice(0, 1000), from: source.join('|').trim().slice(0, 300), from_who: '' };
++    }).filter(quote => quote.hitokoto).slice(0, 200);
++  }
++
++  function normalizeQuote(value) {
++    if (!value || typeof value.hitokoto !== 'string' || !value.hitokoto.trim()) return null;
++    return { hitokoto: value.hitokoto.trim().slice(0, 1000),
++      from: typeof value.from === 'string' ? value.from.trim().slice(0, 300) : '',
++      from_who: typeof value.from_who === 'string' ? value.from_who.trim().slice(0, 200) : '' };
++  }
++
++  function nextCustomQuote(text, previous = '', random = Math.random) {
++    const quotes = parseCustomQuotes(text);
++    const candidates = quotes.filter(quote => quote.hitokoto !== previous);
++    const choices = candidates.length ? candidates : quotes;
++    return choices.length ? choices[Math.min(choices.length - 1, Math.max(0, Math.floor(random() * choices.length)))] : null;
++  }
++
++  function quoteUrl(category) {
++    const type = QUOTE_CATEGORIES[category] || '';
++    return `https://v1.hitokoto.cn/${type ? `?c=${type}` : ''}`;
++  }
++
++  const api = { PREFERENCES_KEY, LEGACY_PREFERENCES_KEY, normalizePreferences, parseCustomQuotes,
++    normalizeQuote, nextCustomQuote, quoteUrl };
++  scope.TabHarborQuotesModel = api;
++  if (typeof module !== 'undefined' && module.exports) module.exports = api;
++})(globalThis);
+diff --git a/extension/quotes-model.test.js b/extension/quotes-model.test.js
+new file mode 100644
+index 0000000..870eaa7
+--- /dev/null
++++ b/extension/quotes-model.test.js
+@@ -0,0 +1,33 @@
++'use strict';
++
++const test = require('node:test');
++const assert = require('node:assert/strict');
++const model = require('./quotes-model.js');
++
++// @lat: [[quotes#Local quote selection]]
++test('local quote parsing preserves sources and skips empty lines without consecutive repeats', () => {
++  const text = '\n First <safe> | Notes\n\n Second｜Journal\n';
++  assert.deepEqual(model.parseCustomQuotes(text), [
++    { hitokoto: 'First <safe>', from: 'Notes', from_who: '' },
++    { hitokoto: 'Second', from: 'Journal', from_who: '' },
++  ]);
++  assert.equal(model.nextCustomQuote(text, 'First <safe>', () => 0).hitokoto, 'Second');
++  assert.equal(model.nextCustomQuote('Only one', 'Only one').hitokoto, 'Only one');
++  assert.equal(model.nextCustomQuote('\n | source'), null);
++  assert.equal(model.normalizeQuote({ hitokoto: '' }), null);
++  assert.equal(model.normalizeQuote({ hitokoto: 123 }), null);
++  assert.equal(model.normalizeQuote({ hitokoto: 'Text', from: { malicious: true } }).from, '');
++});
++
++test('quote normalization retains only quote preferences from previous combined settings', () => {
++  assert.deepEqual(model.normalizePreferences({ quoteSource: 'custom', quoteCategory: 'poetry', customQuotes: 'Text',
++    weatherEnabled: true, followWeather: true, city: { name: 'Shanghai' } }),
++  { quoteSource: 'custom', quoteCategory: 'poetry', customQuotes: 'Text' });
++  assert.equal(model.normalizePreferences({ quoteSource: 'custom', customQuotes: 'x'.repeat(30000) }).customQuotes.length, 20000);
++});
++
++test('online categories use only the fixed Hitokoto endpoint', () => {
++  assert.equal(model.quoteUrl('poetry'), 'https://v1.hitokoto.cn/?c=i');
++  assert.equal(model.quoteUrl('philosophy'), 'https://v1.hitokoto.cn/?c=k');
++  assert.equal(model.quoteUrl('https://evil.example'), 'https://v1.hitokoto.cn/');
++});
+diff --git a/extension/quotes.css b/extension/quotes.css
+new file mode 100644
+index 0000000..7f72ee4
+--- /dev/null
++++ b/extension/quotes.css
+@@ -0,0 +1,78 @@
++.quote-controls { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 5px; font-family: "Public Sans", sans-serif; }
++.quote-controls button {
++    min-height: 32px;
++    padding: 3px 0;
++    border: 0;
++    border-bottom: 1px solid transparent;
++    background: transparent;
++    font: inherit;
++    font-size: 11px;
++    color: color-mix(in srgb, var(--ink) 70%, var(--paper));
++    cursor: pointer;
++}
++.quote-controls button:hover { border-bottom-color: var(--workspace-accent); }
++.quote-status { flex-basis: 100%; font-size: 11px; }
++.quote-settings-dialog {
++    box-sizing: border-box;
++    width: min(640px, calc(100vw - 28px));
++    max-width: none;
++    max-height: calc(100dvh - 40px);
++    padding: 24px;
++    margin: auto;
++    border: 1px solid var(--warm-gray);
++    border-radius: 14px;
++    background: var(--paper);
++    color: var(--ink);
++    font-family: inherit;
++    box-shadow: 0 20px 70px var(--shadow);
++    overflow: auto;
++}
++.quote-settings-dialog::backdrop { background: color-mix(in srgb, var(--ink) 32%, transparent); }
++.quote-settings-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
++.quote-settings-header h2 { font-size: 22px; font-weight: 500; margin: 0; }
++.quote-settings-dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
++.quote-settings-section { border-top: 1px solid var(--warm-gray); padding: 18px 0; }
++.quote-settings-section h3 { font-size: 15px; font-weight: 500; margin: 0 0 14px; }
++.quote-settings-dialog button {
++    min-height: 36px;
++    font: inherit;
++    font-size: 12px;
++    color: var(--ink);
++    background: transparent;
++    border: 1px solid var(--warm-gray);
++    border-radius: 7px;
++    padding: 7px 12px;
++    cursor: pointer;
++}
++.quote-settings-dialog button:hover { background: var(--theme-control-hover); }
++.quote-settings-dialog input:not([type="checkbox"]), .quote-settings-dialog select, .quote-settings-dialog textarea {
++    box-sizing: border-box;
++    min-width: 0;
++    width: 100%;
++    min-height: 38px;
++    border: 1px solid var(--warm-gray);
++    border-radius: 7px;
++    background: var(--card-bg);
++    color: var(--ink);
++    font: inherit;
++    font-size: 13px;
++    line-height: 1.6;
++    padding: 8px 10px;
++}
++.quote-settings-dialog textarea { resize: vertical; }
++.quote-checkbox { display: flex; align-items: flex-start; gap: 9px; margin: 10px 0; font-size: 13px; line-height: 1.7; }
++.quote-checkbox input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--workspace-accent); margin-top: 2px; }
++.quote-field { display: flex; flex-direction: column; gap: 7px; margin-top: 14px; font-size: 12px; }
++.quote-settings-hint { font-size: 12px; line-height: 1.7; color: color-mix(in srgb, var(--ink) 72%, var(--paper)); margin: 8px 0; overflow-wrap: anywhere; }
++.quote-settings-hint a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
++.quote-settings-error { font-size: 13px; color: var(--accent-rose); line-height: 1.6; }
++.quote-settings-actions { display: flex; justify-content: flex-end; gap: 10px; }
++.quote-settings-dialog .quote-settings-save { color: var(--workspace-accent-contrast); background: var(--workspace-accent); border-color: var(--workspace-accent); }
++.quote-controls button:focus-visible, .quote-settings-dialog :focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: 3px; }
++.quote-settings-dialog button:disabled, .quote-controls button:disabled { opacity: .55; cursor: wait; }
++.quote-settings-dialog [hidden] { display: none !important; }
++.hitokoto-from { white-space: normal; }
++@media (max-width: 640px) {
++    .quote-settings-dialog { padding: 18px; max-height: calc(100dvh - 24px); }
++    .quote-settings-header h2 { font-size: 20px; }
++}
+diff --git a/extension/theme-controls.js b/extension/theme-controls.js
+index cc1a7f9..104d0e9 100644
+--- a/extension/theme-controls.js
++++ b/extension/theme-controls.js
+@@ -2319,6 +2319,8 @@ async function saveSavedSessionNavDisplayMode(mode) {
+ }
+ 
+ globalThis.TabOutThemeControls = {
++  saveThemePreferences,
++  setThemeMenuOpen,
+   BACKGROUND_TYPE_ORDER,
+   COLOR_SOURCE_ORDER,
+   SEARCH_ENGINE_PRESETS,
+diff --git a/lat.md/bookmarks.md b/lat.md/bookmarks.md
+new file mode 100644
+index 0000000..c03d2ff
+--- /dev/null
++++ b/lat.md/bookmarks.md
+@@ -0,0 +1,37 @@
++# Native bookmark workspace
++
++Chrome owns the bookmark tree. The dashboard adds a home selection and a modal organizer without duplicating the tree in extension storage.
++
++[[extension/bookmarks-model.js]] creates a live index; [[extension/bookmarks-manager.js]] installs the independent UI after the dashboard mounts. Both manifests require `bookmarks`. The organizer uses native Chrome events and storage change notifications to refresh an open page.
++
++## Home selection
++
++First use shows up to twelve direct links from the bookmark bar. Explicit selections preserve order, support any number of bookmarks and allow an empty home grid; folders and other links stay inside More bookmarks.
++
++[[extension/bookmarks-model.js]] resolves stored IDs against the current tree, so moved links keep their home placement and deleted links disappear. [[extension/bookmarks-model.js]] distinguishes an unset selection from an intentionally empty one.
++
++## Native folder protection
++
++Folder moves reject cycles, browser-owned roots, managed nodes and destinations inside managed subtrees. The save handler fetches a fresh native tree before writing and retains created IDs if a later save phase fails.
++
++[[extension/bookmarks-model.js]] checks moves without assuming numeric root IDs. The editor can rename bookmarks and folders, change URLs, move items and create folders or bookmarks. It does not delete bookmarks.
++
++## Search and safe links
++
++The organizer searches bookmark titles, URLs and ancestor folder names. User content is escaped before rendering; executable URL schemes cannot become links or be saved by the editor.
++
++[[extension/bookmarks-model.js]] supports multiple search terms. [[extension/bookmarks-model.js]] limits navigable schemes. Icons come only from Chrome's local favicon endpoint.
++
++## Preference backups
++
++Configuration exports preserve home selections as native bookmark IDs and distinguish empty selections from the first-use default. Invalid selection types are rejected before a storage write.
++
++The bookmark tree is excluded from Tab Harbor configuration files. IDs belong to a Chrome profile; use native Chrome bookmark exports for backups or migration to another profile.
++
++## Browser verification
++
++The smoke script loads a copied extension into a fresh Chromium profile and exercises native bookmark writes and the actual organizer DOM. No user bookmarks or installed browser profile are used.
++
++Run `node tools/verify-bookmarks-browser.cjs` with Playwright available and `CHROME_BIN` pointing to a Chromium binary that supports extensions. Coverage includes home selections, native folder creation and moves, external events, safe rendering, empty selections, keyboard dismissal, mobile layout and persistence.
++
++On hosts that cannot run extension-capable Chrome, `BOOKMARKS_API_MOCK=1` runs the same DOM flow with the explicit fixture in `tools/bookmarks-api-fixture.cjs`. This verifies rendering and interaction in Chromium, but does not verify native bookmark APIs or permission grants.
+diff --git a/lat.md/features.md b/lat.md/features.md
+new file mode 100644
+index 0000000..3f4aa3e
+--- /dev/null
++++ b/lat.md/features.md
+@@ -0,0 +1,7 @@
++# Workspace interactions
++
++The dashboard supports explicit selection and grouping while retaining ordinary link and tab activation.
++
++## Tab row multi-select and batch drag
++
++Modifier selection and keyboard selection choose tabs for batch actions. Dragging a selected row carries the selected set; starting from an unselected row keeps the drag local to that row.
+diff --git a/lat.md/lat.md b/lat.md/lat.md
+new file mode 100644
+index 0000000..f5c64ad
+--- /dev/null
++++ b/lat.md/lat.md
+@@ -0,0 +1,10 @@
++# Tab Harbor knowledge
++
++Implementation notes for the browser workspace and its regression checks.
++
++- [[bookmarks]] — Native bookmark display, organization and validation.
++- [[quotes]] — Online categories, local quotes and settings migration.
++- [[startup]] — Local startup, themes and optional fonts.
++- [[tab-navigation]] — Source dashboard cleanup after tab navigation.
++- [[features]] — Selection and batch drag interactions.
++- [[wallpaper-validation]] — Material legibility regression checks.
+diff --git a/lat.md/quotes.md b/lat.md/quotes.md
+new file mode 100644
+index 0000000..a6df5b5
+--- /dev/null
++++ b/lat.md/quotes.md
+@@ -0,0 +1,29 @@
++# Quotes
++
++The dashboard provides online categories and local quote rotation through an independent settings dialog. The shared display toggle remains in themePreferences.
++
++[[extension/quotes-model.js]] owns normalization and parsing. [[extension/quotes-manager.js]] owns storage migration, rendering, requests and the editor. Theme resolution uses saved manual or system preferences.
++
++## Local quote selection
++
++Local quote lines support an optional source, ignore empty entries, bound content length and avoid consecutive repeats when alternatives exist. Quote text is rendered and retained verbatim, without executing HTML or translating it as interface text.
++
++Local mode makes no quote-service requests. Changing sources invalidates pending online results so a late response cannot overwrite local text.
++
++## Settings migration and backups
++
++Upgrade copies only quote source, category and custom text before clearing retired settings. Backup import preserves those fields; export excludes retired location data and caches.
++
++An existing explicit quotePreferences value takes precedence over older settings. Failed migration writes leave the old text intact so it can be recovered on a later load.
++
++## Service requests
++
++The only quote service host is the fixed HTTPS Hitokoto endpoint. Requests use documented category values with omitted credentials and referrers, an eight-second timeout and a category-specific local cache.
++
++The manifests no longer grant access to retired services. The page contains no location controls, periodic polling or weather theme override.
++
++## Browser validation
++
++The Chromium smoke script verifies upgrades, retired-data cleanup, local quotes, request races, manual themes, persistence and keyboard/mobile behavior with explicit Chrome API and network fixtures.
++
++Run `CHROME_BIN=/path/to/chromium node tools/verify-quotes-browser.cjs`. Fixture success does not imply native Chrome permission or live online-service availability.
+diff --git a/lat.md/startup.md b/lat.md/startup.md
+new file mode 100644
+index 0000000..6a983d3
+--- /dev/null
++++ b/lat.md/startup.md
+@@ -0,0 +1,17 @@
++# Startup behavior
++
++Theme setup and optional fonts must not prevent local workspace content from appearing.
++
++## Optional fonts never block the workspace
++
++The font stylesheet starts with print media and becomes a screen stylesheet only after the dashboard mount resolves. Local UI rendering does not wait for a network font download.
++
++## Theme before dashboard initialization
++
++The early theme scripts apply a cached palette and material before the legacy URL guard and dashboard scripts, reducing startup flashes without blocking local workspace initialization.
++
++## Native new-tab URL
++
++Fresh new tabs never self-navigate to an extension URL, regardless of search-focus preferences. Restored legacy focus=1 URLs recover the same live tab to chrome://newtab/ only if it still points to the original legacy extension page.
++
++Closed tabs, changed destinations and unavailable extension contexts do not trigger navigation. Chrome may retain focus in the omnibox while the page search remains available.
+diff --git a/lat.md/tab-navigation.md b/lat.md/tab-navigation.md
+new file mode 100644
+index 0000000..ac299fc
+--- /dev/null
++++ b/lat.md/tab-navigation.md
+@@ -0,0 +1,11 @@
++# Tab navigation
++
++The workspace switches to existing tabs or restores sessions while cleaning up only the source dashboard tab when appropriate.
++
++## Close the dashboard after switching
++
++After activating a destination and focusing its window, close only the cached source tab if it is still a Tab Harbor new-tab page. Failed switches, self-targets and navigated sources are preserved.
++
++## Close the dashboard after restoring a saved session
++
++A session restore closes the source dashboard only when a foreground destination exists and source identity is still valid. Partial restores and failed cleanup must not trigger a second navigation.
+diff --git a/lat.md/wallpaper-validation.md b/lat.md/wallpaper-validation.md
+new file mode 100644
+index 0000000..8478c76
+--- /dev/null
++++ b/lat.md/wallpaper-validation.md
+@@ -0,0 +1,7 @@
++# Wallpaper checks
++
++Material tests verify legibility and consistent environment styling for the supported light and dark wallpaper themes.
++
++## Frosted material verification
++
++Frosted intensity changes blur and fill within readable limits. Switching materials resets overrides; nested surfaces avoid applying repeated content filters and strong diffusion does not become opaque.
+diff --git a/manifest.json b/manifest.json
+index 4357107..a13c835 100644
+--- a/manifest.json
++++ b/manifest.json
+@@ -3,7 +3,8 @@
+   "name": "Tab Harbor",
+   "version": "1.1.2",
+   "description": "A new tab dashboard for organizing open tabs, quick links, todos, and saved tab sessions in one calm workspace.",
+-  "permissions": ["tabs", "storage", "search", "history", "clipboardRead", "tabGroups", "favicon"],
++  "permissions": ["tabs", "storage", "search", "history", "clipboardRead", "tabGroups", "favicon", "bookmarks"],
++  "host_permissions": ["https://v1.hitokoto.cn/*"],
+   "chrome_url_overrides": { "newtab": "extension/index.html" },
+   "background": { "service_worker": "extension/background.js" },
+   "action": {
+diff --git a/privacy.html b/privacy.html
+index c3e885c..ced840c 100644
+--- a/privacy.html
++++ b/privacy.html
+@@ -424,7 +424,7 @@
+         This page explains what data the extension accesses, why it needs that data, and how that data is handled.
+       </p>
+       <div class="meta" aria-label="Policy metadata">
+-        <span class="meta-item">Last updated: 2026-05-27</span>
++        <span class="meta-item">Last updated: 2026-12-08</span>
+         <span class="meta-item">Local-first by default</span>
+         <span class="meta-item">No remote code</span>
+       </div>
+@@ -454,9 +454,11 @@
+           <p>To provide its core features, Tab Harbor may access the following categories of data:</p>
+           <ul>
+             <li>Open tab metadata, including tab titles, URLs, and tab state</li>
++            <li>Native Chrome bookmark titles, URLs, folders, and home-page bookmark selections</li>
+             <li>Quick links created by the user</li>
+             <li>Saved read-later items created by the user</li>
+             <li>Todo items created by the user</li>
++            <li>Locally stored custom quote text and quote-source preferences</li>
+             <li>Theme, transparency, layout, and ordering preferences selected by the user</li>
+             <li>Clipboard image or SVG content, but only when the user explicitly pastes a custom shortcut icon</li>
+           </ul>
+@@ -501,6 +503,11 @@
+             <li>read a bounded list of recent history only while the user is typing in the search field; never stored, exported, or sent by Tab Harbor</li>
+             <li>suggestion-row icons are resolved locally; history entries never trigger a request to a third-party favicon service</li>
+           </ul>
++          <p><strong><code>bookmarks</code></strong></p>
++          <p>Used to display, create, rename, and move Chrome bookmarks and folders. Home-page selections are stored as native bookmark IDs; hiding a bookmark does not delete it. The tree remains in Chrome's bookmark storage and may sync through Chrome according to browser settings. Tab Harbor does not upload the tree or include it in configuration exports. Bookmark icons use Chrome's local favicon endpoint.</p>
++          <p><strong>Quote service host</strong></p>
++          <p>The quote feature requests host access only to v1.hitokoto.cn. Online requests send the chosen category and ordinary network metadata such as the request IP address, without credentials or referrers. My quotes uses local text and stops quote-service requests.</p>
++          <p>Custom quotes, bookmarks and tabs are not sent to the quote provider. User-initiated configuration backups include custom text and quote preferences. Upgrading removes retired location settings and caches while preserving custom quotes.</p>
+           <p><strong><code>clipboardRead</code></strong></p>
+           <ul>
+             <li>let the user explicitly paste an image or SVG into the shortcut editor for a custom shortcut icon</li>
+diff --git a/tools/bookmarks-api-fixture.cjs b/tools/bookmarks-api-fixture.cjs
+new file mode 100644
+index 0000000..191e2f1
+--- /dev/null
++++ b/tools/bookmarks-api-fixture.cjs
+@@ -0,0 +1,110 @@
++'use strict';
++
++// Optional DOM-test fallback for hosts without extension-capable Chrome.
++// This fixture deliberately does not claim to verify native permissions/APIs.
++module.exports = function installBookmarkApiFixture() {
++  const clone = value => JSON.parse(JSON.stringify(value));
++  const event = () => {
++    const listeners = new Set();
++    return { addListener: fn => listeners.add(fn), removeListener: fn => listeners.delete(fn),
++      emit: (...args) => listeners.forEach(fn => fn(...args)) };
++  };
++  const storageChanged = event();
++  const bookmarkEvents = Object.fromEntries(['onCreated', 'onChanged', 'onMoved', 'onRemoved', 'onChildrenReordered', 'onImportEnded'].map(name => [name, event()]));
++  const treeKey = '__tab_harbor_fixture_tree';
++  const storageKey = '__tab_harbor_fixture_storage';
++  const readTree = () => JSON.parse(localStorage.getItem(treeKey)) || [{ id: '0', title: '', children: [
++    { id: '1', parentId: '0', folderType: 'bookmarks-bar', title: 'Bookmarks bar', children: [] },
++    { id: '2', parentId: '0', folderType: 'other', title: 'Other bookmarks', children: [] },
++  ] }];
++  const flatten = tree => tree.flatMap(node => [node, ...flatten(node.children || [])]);
++  const writeTree = (tree, name, ...args) => {
++    localStorage.setItem(treeKey, JSON.stringify(tree));
++    bookmarkEvents[name].emit(...args);
++  };
++  addEventListener('storage', event => {
++    if (event.key === treeKey) bookmarkEvents.onChanged.emit();
++    if (event.key === storageKey) {
++      const previous = JSON.parse(event.oldValue || '{}');
++      const next = JSON.parse(event.newValue || '{}');
++      storageChanged.emit(Object.fromEntries([...new Set([...Object.keys(previous), ...Object.keys(next)])]
++        .filter(key => JSON.stringify(previous[key]) !== JSON.stringify(next[key]))
++        .map(key => [key, { oldValue: previous[key], newValue: next[key] }])), 'local');
++    }
++  });
++  const tab = { id: 10, windowId: 1, url: 'https://example.com', title: 'Example tab', active: true, lastAccessed: Date.now(), groupId: -1 };
++  globalThis.chrome = {
++    runtime: { id: 'bookmark-fixture', getURL: file => new URL(file.replace(/^\//, ''), location.href).href,
++      onMessage: event(), sendMessage: async () => undefined, getManifest: () => ({ version: '1.1.2' }),
++      get lastError() { return undefined; } },
++    storage: { onChanged: storageChanged, local: {
++      async get(keys) {
++        const data = JSON.parse(localStorage.getItem(storageKey) || '{}');
++        if (keys == null) return data;
++        return Object.fromEntries((Array.isArray(keys) ? keys : typeof keys === 'string' ? [keys] : Object.keys(keys))
++          .filter(key => key in data).map(key => [key, data[key]]));
++      },
++      async set(payload) {
++        const previous = JSON.parse(localStorage.getItem(storageKey) || '{}');
++        localStorage.setItem(storageKey, JSON.stringify({ ...previous, ...payload }));
++        storageChanged.emit(Object.fromEntries(Object.entries(payload).map(([key, value]) => [key, { oldValue: previous[key], newValue: value }])), 'local');
++      },
++      async remove(keys) {
++        const data = JSON.parse(localStorage.getItem(storageKey) || '{}');
++        for (const key of [].concat(keys)) delete data[key];
++        localStorage.setItem(storageKey, JSON.stringify(data));
++      },
++    } },
++    bookmarks: { ...bookmarkEvents,
++      async getTree() { return readTree(); },
++      async get(ids) { return flatten(readTree()).filter(node => [].concat(ids).includes(node.id)); },
++      async search(query) {
++        return flatten(readTree()).filter(node => typeof query === 'object' ? node.title === query.title
++          : `${node.title} ${node.url || ''}`.includes(query));
++      },
++      async create(data) {
++        const tree = readTree();
++        const parent = flatten(tree).find(node => node.id === data.parentId);
++        if (!parent || parent.url) throw new Error('Invalid parent');
++        const node = { id: `fixture-${Date.now()}-${Math.random()}`, ...data, ...(!data.url ? { children: [] } : {}) };
++        parent.children.push(node);
++        writeTree(tree, 'onCreated', node.id, clone(node));
++        return clone(node);
++      },
++      async update(id, changes) {
++        const tree = readTree();
++        const node = flatten(tree).find(node => node.id === id);
++        if (!node) throw new Error('Missing bookmark');
++        Object.assign(node, changes);
++        writeTree(tree, 'onChanged', id, changes);
++        return clone(node);
++      },
++      async move(id, { parentId }) {
++        const tree = readTree();
++        const nodes = flatten(tree);
++        const node = nodes.find(node => node.id === id);
++        const previous = nodes.find(item => item.id === node.parentId);
++        const next = nodes.find(item => item.id === parentId);
++        previous.children = previous.children.filter(item => item.id !== id);
++        node.parentId = parentId;
++        next.children.push(node);
++        writeTree(tree, 'onMoved', id, { parentId });
++        return clone(node);
++      },
++      async remove(id) {
++        const tree = readTree();
++        const nodes = flatten(tree);
++        const node = nodes.find(item => item.id === id);
++        const parent = nodes.find(item => item.id === node.parentId);
++        parent.children = parent.children.filter(item => item.id !== id);
++        writeTree(tree, 'onRemoved', id, { parentId: parent.id });
++      },
++    },
++    tabs: { query: async () => [tab], get: async () => tab, getCurrent: async () => undefined,
++      create: async options => ({ ...tab, ...options }),
++      onCreated: event(), onUpdated: event(), onRemoved: event(), onActivated: event() },
++    tabGroups: { query: async () => [], get: async () => undefined, onCreated: event(), onUpdated: event(), onRemoved: event() },
++    windows: { getCurrent: async () => ({ id: 1 }), update: async () => ({ id: 1 }) },
++    history: { search: async () => [] }, search: { query: async () => undefined },
++  };
++};
+diff --git a/tools/verify-bookmarks-browser.cjs b/tools/verify-bookmarks-browser.cjs
+new file mode 100644
+index 0000000..bb46575
+--- /dev/null
++++ b/tools/verify-bookmarks-browser.cjs
+@@ -0,0 +1,197 @@
++#!/usr/bin/env node
++'use strict';
++
++// Run against an isolated native extension profile, never the user's browser.
++// Requires Playwright and CHROME_BIN (Chrome for Testing / Chromium).
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const path = require('node:path');
++const os = require('node:os');
++const { chromium } = require('playwright');
++
++(async () => {
++  const root = path.resolve(__dirname, '..');
++  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'tab-harbor-bookmarks-'));
++  const extensionPath = path.join(temp, 'extension');
++  fs.cpSync(path.join(root, 'extension'), extensionPath, { recursive: true });
++  let context;
++  let browser;
++  const mocked = process.env.BOOKMARKS_API_MOCK === '1';
++  const exceptions = [];
++  try {
++    const launchOptions = {
++      executablePath: process.env.CHROME_BIN,
++      headless: true,
++      viewport: { width: 1440, height: 1000 },
++      ignoreDefaultArgs: ['--disable-extensions'],
++      args: ['--no-sandbox', '--enable-unsafe-extension-debugging'],
++    };
++    let url;
++    if (mocked) {
++      browser = await chromium.launch({ ...launchOptions, args: ['--no-sandbox', '--no-zygote', '--single-process'] });
++      context = await browser.newContext({ viewport: launchOptions.viewport });
++      await context.addInitScript(require('./bookmarks-api-fixture.cjs'));
++      url = require('node:url').pathToFileURL(path.join(extensionPath, 'index.html')).href;
++    } else {
++      context = await chromium.launchPersistentContext(path.join(temp, 'profile'), launchOptions);
++      const cdp = await context.browser().newBrowserCDPSession();
++      const { id } = await cdp.send('Extensions.loadUnpacked', { path: extensionPath });
++      url = `chrome-extension://${id}/index.html`;
++    }
++    const page = await context.newPage();
++    page.on('pageerror', error => exceptions.push(error.message));
++    await page.goto(url, { waitUntil: 'domcontentloaded' });
++    await page.waitForFunction(() => !document.getElementById('bookmarksSection').hidden);
++    assert.equal(page.url(), url, 'startup must not append a focus query');
++    const fixture = await page.evaluate(async () => {
++      await chrome.storage.local.set({ languagePreference: 'zh-CN' });
++      const [rootNode] = await chrome.bookmarks.getTree();
++      const bar = rootNode.children.find(node => node.folderType === 'bookmarks-bar') || rootNode.children[0];
++      const first = await chrome.bookmarks.create({ parentId: bar.id, title: 'OpenAI', url: 'https://openai.com' });
++      await chrome.bookmarks.create({ parentId: bar.id, title: 'Projects', url: 'https://example.com/projects' });
++      const folder = await chrome.bookmarks.create({ parentId: bar.id, title: 'Reading' });
++      const docs = await chrome.bookmarks.create({ parentId: folder.id, title: 'MDN', url: 'https://developer.mozilla.org' });
++      const child = await chrome.bookmarks.create({ parentId: folder.id, title: 'Nested' });
++      await chrome.bookmarks.create({ parentId: child.id, title: '<Research & writing>', url: 'https://example.com/research' });
++      await chrome.bookmarks.create({ parentId: child.id, title: 'Bookmarklet', url: 'javascript:alert(1)' });
++      return { bar: bar.id, first: first.id, folder: folder.id, docs: docs.id, child: child.id };
++    });
++    await page.reload({ waitUntil: 'domcontentloaded' });
++    await page.waitForFunction(() => document.querySelectorAll('.bookmark-tile').length === 2);
++    assert.equal(await page.locator('#bookmarkHomeTitle').textContent(), '常用书签');
++    assert.equal(await page.locator('#bookmarkHomeList').textContent().then(text => text.includes('Reading')), false);
++    assert.ok(await page.locator('#greeting').textContent(), 'original dashboard still initializes');
++    await page.locator('[data-bm-action="more"]').click();
++    await page.locator('#bookmarkFolders [data-bm-id="' + fixture.folder + '"]').click();
++    await page.locator('[data-bookmark-id="' + fixture.docs + '"] [data-bm-action="pin"]').click();
++    await page.waitForFunction(() => document.querySelectorAll('.bookmark-tile').length === 3);
++    await page.locator('#bookmarkNewFolder').click();
++    await page.locator('#bookmarkEditor [name="title"]').fill('素材 & <归档>');
++    await page.locator('#bookmarkEditor button[type="submit"]').click();
++    await page.waitForFunction(() => document.getElementById('bookmarkEditor').hidden);
++    const newFolder = await page.evaluate(async () => (await chrome.bookmarks.search({ title: '素材 & <归档>' }))[0]);
++    assert.equal(newFolder.parentId, fixture.folder);
++    await page.locator('[data-bookmark-id="' + fixture.docs + '"] [data-bm-action="edit"]').click();
++    await page.locator('#bookmarkEditor [name="parentId"]').selectOption(newFolder.id);
++    await page.locator('#bookmarkEditor button[type="submit"]').click();
++    await page.waitForFunction(() => document.getElementById('bookmarkEditor').hidden);
++    assert.equal(await page.evaluate(async id => (await chrome.bookmarks.get(id))[0].parentId, fixture.docs), newFolder.id);
++    assert.ok((await page.locator('#bookmarkHomeList').textContent()).includes('MDN'), 'move preserves home selection');
++
++    // Folder ancestry guards are reflected in the actual move selector.
++    await page.locator('#bookmarkFolders [data-bm-action="folder"][data-bm-id="' + fixture.bar + '"]').click();
++    await page.locator('[data-bookmark-id="' + fixture.folder + '"] [data-bm-action="edit"]').click();
++    const choices = await page.locator('#bookmarkEditor [name="parentId"] option').evaluateAll(nodes => nodes.map(node => node.value));
++    assert.ok(!choices.includes(fixture.folder) && !choices.includes(fixture.child) && !choices.includes(newFolder.id));
++    await page.locator('[data-bm-action="cancel"]').click();
++    await page.locator('#bookmarkSearch').fill('Reading research');
++    await page.waitForFunction(() => document.querySelectorAll('.bookmark-row').length === 1);
++    assert.equal(await page.locator('.bookmark-row a').textContent(), '<Research & writing>');
++    assert.equal(await page.locator('#bookmarkManagerList script').count(), 0);
++    await page.locator('#bookmarkSearch').fill('Bookmarklet');
++    await page.waitForFunction(() => document.querySelectorAll('.bookmark-row').length === 1);
++    assert.equal(await page.locator('.bookmark-row a').count(), 0, 'executable bookmarks do not become links');
++    await page.locator('#bookmarkSearch').fill('');
++    await page.evaluate(async id => chrome.bookmarks.update(id, { title: 'MDN updated' }), fixture.docs);
++    await page.waitForFunction(() => document.getElementById('bookmarkHomeList').textContent.includes('MDN updated'));
++
++    // Creating the native bookmark succeeds, then an injected preference error
++    // fails the second phase. Retrying must reuse the already-created ID.
++    await page.locator('#bookmarkNewLink').click();
++    await page.locator('#bookmarkEditor [name="title"]').fill('Retry-safe bookmark');
++    await page.locator('#bookmarkEditor [name="url"]').fill('javascript:alert(1)');
++    await page.locator('#bookmarkEditor button[type="submit"]').click();
++    assert.ok(await page.locator('#bookmarkEditorError').textContent());
++    assert.equal(await page.evaluate(async () => (await chrome.bookmarks.search({ title: 'Retry-safe bookmark' })).length), 0);
++    await page.locator('#bookmarkEditor [name="url"]').fill('https://example.com/retry');
++    await page.locator('#bookmarkEditor [name="parentId"]').selectOption(newFolder.id);
++    await page.locator('#bookmarkEditor [name="home"]').check();
++    await page.evaluate(() => {
++      const original = chrome.storage.local.set;
++      chrome.storage.local.set = (...args) => {
++        chrome.storage.local.set = original;
++        return Promise.reject(new Error('Injected preference write failure'));
++      };
++    });
++    await page.locator('#bookmarkEditor button[type="submit"]').click();
++    await page.waitForFunction(() => document.getElementById('bookmarkEditorError').textContent.includes('未能保存全部更改'));
++    assert.equal(await page.evaluate(async () => (await chrome.bookmarks.search({ title: 'Retry-safe bookmark' })).length), 1);
++    await page.locator('#bookmarkEditor button[type="submit"]').click();
++    await page.waitForFunction(() => document.getElementById('bookmarkEditor').hidden);
++    assert.equal(await page.evaluate(async () => (await chrome.bookmarks.search({ title: 'Retry-safe bookmark' })).length), 1);
++    await page.waitForFunction(() => document.getElementById('bookmarkHomeList').textContent.includes('Retry-safe bookmark'));
++
++    await page.keyboard.press('Escape');
++    assert.equal(await page.locator('#bookmarksDialog').evaluate(node => node.open), false);
++    assert.equal(await page.evaluate(() => document.activeElement.dataset.bmAction), 'more');
++    const expected = await page.locator('#bookmarkHomeList').textContent();
++    await page.reload({ waitUntil: 'domcontentloaded' });
++    await page.waitForFunction(text => document.getElementById('bookmarkHomeList').textContent === text, expected);
++
++    // A second open extension page follows bookmark and selection changes.
++    const second = await context.newPage();
++    second.on('pageerror', error => exceptions.push(error.message));
++    await second.goto(url, { waitUntil: 'domcontentloaded' });
++    await second.waitForFunction(() => document.querySelectorAll('.bookmark-tile').length === 4);
++    await page.evaluate(async () => chrome.storage.local.set({ bookmarkPreferences: { homeIds: [] } }));
++    await second.waitForFunction(() => document.querySelectorAll('.bookmark-tile').length === 0);
++    await page.reload({ waitUntil: 'domcontentloaded' });
++    await page.waitForFunction(() => !document.getElementById('bookmarkHomeEmpty').hidden);
++    assert.equal(await page.locator('.bookmark-tile').count(), 0, 'explicitly hiding all links survives reload');
++    await second.close();
++    await page.evaluate(async ({ first, docs }) => chrome.storage.local.set({ bookmarkPreferences: { homeIds: [first, docs] } }), fixture);
++    await page.waitForFunction(() => document.querySelectorAll('.bookmark-tile').length === 2);
++    await page.evaluate(async id => chrome.bookmarks.remove(id), fixture.docs);
++    await page.waitForFunction(() => document.querySelectorAll('.bookmark-tile').length === 1);
++
++    // Dark/reduced-motion/mobile reuse the same UI and theme tokens.
++    await page.evaluate(() => saveThemePreferences({ mode: 'dark' }));
++    await page.emulateMedia({ reducedMotion: 'reduce' });
++    await page.setViewportSize({ width: 390, height: 844 });
++    await page.locator('[data-bm-action="more"]').click();
++    await page.locator('#bookmarkNewFolder').click();
++    const bounds = await page.locator('#bookmarksDialog').boundingBox();
++    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390, 'dialog fits mobile viewport');
++    assert.equal(await page.locator('#bookmarksDialog').evaluate(node => node.scrollWidth <= node.clientWidth), true);
++    await page.locator('[data-bm-action="cancel"]').click();
++    await page.locator('[data-bm-action="close"]').click();
++    await page.setViewportSize({ width: 1440, height: 1000 });
++    await page.evaluate(async fixture => {
++      await saveThemePreferences({ mode: 'light' });
++      await chrome.storage.local.set({ bookmarkPreferences: { homeIds: [fixture.first] } });
++    }, fixture);
++    if (process.env.BOOKMARKS_SCREENSHOT_DIR) {
++      fs.mkdirSync(process.env.BOOKMARKS_SCREENSHOT_DIR, { recursive: true });
++      await page.evaluate(async fixture => {
++        const samples = [
++          ['GitHub', 'https://github.com'], ['Figma', 'https://figma.com'],
++          ['Notion', 'https://notion.so'], ['MDN 文档', 'https://developer.mozilla.org'],
++          ['知乎', 'https://zhihu.com'], ['哔哩哔哩', 'https://bilibili.com'],
++          ['工作邮箱', 'https://example.com/mail'], ['设计素材', 'https://example.com/design'],
++          ['阅读清单', 'https://example.com/reading'], ['项目文档', 'https://example.com/docs'],
++          ['日历', 'https://example.com/calendar'],
++        ];
++        const homeIds = [fixture.first];
++        for (const [title, url] of samples) {
++          homeIds.push((await chrome.bookmarks.create({ parentId: fixture.folder, title, url })).id);
++        }
++        await chrome.storage.local.set({ bookmarkPreferences: { homeIds } });
++      }, fixture);
++      await page.waitForFunction(() => document.querySelectorAll('.bookmark-tile').length === 12);
++      // Wait for existing theme transitions before collecting review images.
++      await page.evaluate(() => document.getAnimations().forEach(animation => animation.finish()));
++      await page.waitForFunction(() => document.body.classList.contains('theme-tone-light'));
++      await page.locator('#bookmarkHomeList').scrollIntoViewIfNeeded();
++      await page.screenshot({ path: path.join(process.env.BOOKMARKS_SCREENSHOT_DIR, 'bookmarks-home.png'), fullPage: true });
++      await page.locator('[data-bm-action="more"]').click();
++      await page.locator('#bookmarkFolders [data-bm-id="' + fixture.folder + '"]').click();
++      await page.screenshot({ path: path.join(process.env.BOOKMARKS_SCREENSHOT_DIR, 'bookmarks-more.png') });
++    }
++    assert.deepEqual(exceptions, [], 'no page initialization or runtime exceptions');
++    console.log(`PASS (${mocked ? 'real Chromium DOM, fixture bookmark APIs' : 'native Chrome extension'}): home choices, folder creation/moves, safe rendering, failed-save retry, live updates, persistence, keyboard and mobile layout.`);
++  } finally {
++    await context?.close();
++    await browser?.close();
++    fs.rmSync(temp, { recursive: true, force: true });
++  }
++})().catch(error => { console.error(error); process.exitCode = 1; });
+diff --git a/tools/verify-quotes-browser.cjs b/tools/verify-quotes-browser.cjs
+new file mode 100644
+index 0000000..384ffea
+--- /dev/null
++++ b/tools/verify-quotes-browser.cjs
+@@ -0,0 +1,123 @@
++#!/usr/bin/env node
++'use strict';
++
++// Real Chromium DOM with explicit Chrome API and quote-service fixtures.
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const path = require('node:path');
++const os = require('node:os');
++const { pathToFileURL } = require('node:url');
++const { chromium } = require('playwright');
++
++(async () => {
++  const root = path.resolve(__dirname, '..');
++  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'tab-harbor-quotes-'));
++  fs.cpSync(path.join(root, 'extension'), path.join(temp, 'extension'), { recursive: true });
++  let browser, releaseQuote, quoteGate, quoteRequests = 0;
++  const removedServiceRequests = [], exceptions = [];
++  try {
++    browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true,
++      args: ['--no-sandbox', '--no-zygote', '--single-process'] });
++    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
++    await context.addInitScript(require('./bookmarks-api-fixture.cjs'));
++    await context.addInitScript(() => {
++      if (localStorage.getItem('quoteFixtureSeeded')) return;
++      localStorage.setItem('quoteFixtureSeeded', '1');
++      void chrome.storage.local.set({ languagePreference: 'zh-CN',
++        themePreferences: { mode: 'dark', paletteId: 'blush', hitokotoEnabled: true },
++        deskEnvironmentPreferences: { weatherEnabled: true, followWeather: true,
++          city: { name: 'Shanghai', latitude: 31.23, longitude: 121.47 },
++          quoteSource: 'custom', quoteCategory: 'poetry', customQuotes: '旧版句库第一句 | 我的笔记\n旧版句库第二句 | 我的句库' },
++        deskWeatherCache: { cityKey: '31.2300,121.4700', fetchedAt: Date.now(), temperature: 12, code: 0, isDay: true },
++      });
++    });
++    await context.route('https://fonts.googleapis.com/**', route => route.abort());
++    await context.route(/https:\/\/[^/]*open-meteo\.com\//, route => {
++      removedServiceRequests.push(route.request().url()); return route.abort();
++    });
++    await context.route('https://v1.hitokoto.cn/**', async route => {
++      quoteRequests++;
++      if (quoteGate) await quoteGate;
++      await route.fulfill({ json: { hitokoto: 'Online test quote', from: 'Fixture', from_who: '' } }).catch(() => {});
++    });
++    const page = await context.newPage();
++    page.on('pageerror', error => exceptions.push(error.message));
++    const url = pathToFileURL(path.join(temp, 'extension/index.html')).href;
++    await page.goto(url, { waitUntil: 'domcontentloaded' });
++    await page.waitForFunction(() => document.getElementById('hitokotoText').textContent.startsWith('旧版句库'));
++    assert.equal(page.url(), url, 'startup retains the native-page path without focus redirects');
++    assert.equal(await page.locator('#deskWeatherButton, [name="weatherEnabled"], [name="followWeather"]').count(), 0);
++    const migrated = await page.evaluate(() => chrome.storage.local.get(null));
++    assert.deepEqual(migrated.quotePreferences, { quoteSource: 'custom', quoteCategory: 'poetry', customQuotes: '旧版句库第一句 | 我的笔记\n旧版句库第二句 | 我的句库' });
++    assert.equal('deskEnvironmentPreferences' in migrated, false);
++    assert.equal('deskWeatherCache' in migrated, false);
++    assert.equal(quoteRequests, 0, 'migration retains local mode without online requests');
++    assert.equal(await page.evaluate(() => TabOutThemeControls.getResolvedThemeDefinition().id), 'blush');
++    assert.equal(await page.evaluate(() => TabOutThemeControls.getResolvedTone()), 'dark');
++    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--paper')), await page.evaluate(() => TabHarborThemePalettes.families.blush.dark['--paper']));
++
++    const first = await page.locator('#hitokotoText').textContent();
++    await page.locator('#quoteNextButton').click();
++    await page.waitForFunction(previous => document.getElementById('hitokotoText').textContent !== previous, first);
++    await page.locator('#quoteControls [data-quote-action="settings"]').click();
++    assert.equal(await page.locator('#quoteSettingsTitle').textContent(), '名言设置');
++    await page.locator('#quoteSettingsForm [name="customQuotes"]').fill('Open tabs | My notes\nText <script>alert(1)</script> | Notes');
++    await page.locator('#quoteSettingsForm button[type="submit"]').click();
++    await page.waitForFunction(() => !document.getElementById('quoteSettingsDialog').open);
++    assert.equal(await page.locator('#hitokotoText script').count(), 0);
++    const text = await page.locator('#hitokotoText').textContent();
++    assert.ok(['Open tabs', 'Text <script>alert(1)</script>'].includes(text));
++    await page.evaluate(() => TabHarborI18n.applyDomTranslations(document));
++    assert.equal(await page.locator('#hitokotoText').textContent(), text);
++    await page.reload({ waitUntil: 'domcontentloaded' });
++    await page.waitForFunction(() => ['Open tabs', 'Text <script>alert(1)</script>'].includes(document.getElementById('hitokotoText').textContent));
++    assert.equal(quoteRequests, 0);
++
++    // A late online response cannot overwrite a newly selected local source.
++    quoteGate = new Promise(resolve => { releaseQuote = resolve; });
++    await page.locator('#quoteControls [data-quote-action="settings"]').click();
++    await page.locator('#quoteSource').selectOption('hitokoto');
++    const request = page.waitForRequest(request => request.url().startsWith('https://v1.hitokoto.cn/'));
++    await page.locator('#quoteSettingsForm button[type="submit"]').click();
++    await request;
++    await page.locator('#quoteControls [data-quote-action="settings"]').click();
++    await page.locator('#quoteSource').selectOption('custom');
++    await page.locator('#quoteSettingsForm [name="customQuotes"]').fill('My preserved quote | Notes');
++    await page.locator('#quoteSettingsForm button[type="submit"]').click();
++    releaseQuote(); quoteGate = null;
++    await page.waitForFunction(() => document.getElementById('hitokotoText').textContent === 'My preserved quote');
++    const beforeLocal = quoteRequests;
++    await page.locator('#quoteNextButton').click();
++    assert.equal(await page.locator('#hitokotoText').textContent(), 'My preserved quote');
++    assert.equal(quoteRequests, beforeLocal);
++    await page.evaluate(() => TabOutThemeControls.saveThemePreferences({ mode: 'light', paletteId: 'sage' }));
++    assert.equal(await page.evaluate(() => TabOutThemeControls.getResolvedThemeDefinition().id), 'sage');
++    assert.equal(await page.evaluate(() => TabOutThemeControls.getResolvedTone()), 'light');
++
++    // The settings entry stays reachable when quote display is disabled.
++    await page.evaluate(() => TabOutThemeControls.saveThemePreferences({ hitokotoEnabled: false }));
++    await page.waitForFunction(() => document.getElementById('hitokoto').style.display === 'none');
++    await page.locator('#themeMenuTrigger').click();
++    await page.locator('#themeMenuFeaturesTab').click();
++    await page.locator('#themeMenuFeaturesPanel [data-quote-action="settings"]').click();
++    await page.locator('#quoteSettingsForm [name="quotesEnabled"]').check();
++    await page.locator('#quoteSettingsForm button[type="submit"]').click();
++    await page.waitForFunction(() => document.getElementById('hitokoto').style.display !== 'none');
++
++    await page.setViewportSize({ width: 390, height: 844 });
++    await page.locator('#quoteControls [data-quote-action="settings"]').click();
++    const bounds = await page.locator('#quoteSettingsDialog').boundingBox();
++    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390);
++    assert.equal(await page.locator('#quoteSettingsDialog').evaluate(node => node.scrollWidth <= node.clientWidth), true);
++    await page.keyboard.press('Escape');
++    assert.equal(await page.locator('#quoteSettingsDialog').evaluate(node => node.open), false);
++    assert.equal(await page.evaluate(() => document.activeElement.dataset.quoteAction), 'settings');
++    assert.deepEqual(removedServiceRequests, [], 'no requests to retired weather or city-search services');
++    assert.deepEqual(exceptions, [], 'no script-loading or runtime exceptions');
++    console.log('PASS: real Chromium with API fixtures — legacy quote migration, removed weather UI/requests, manual themes, local text, online-request race, persistence, settings entry, keyboard and mobile layout.');
++  } finally {
++    releaseQuote?.();
++    await browser?.close();
++    fs.rmSync(temp, { recursive: true, force: true });
++  }
++})().catch(error => { console.error(error); process.exitCode = 1; });

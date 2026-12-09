@@ -51,6 +51,49 @@ test('STORAGE_KEYS includes popupView so popup view memory survives export/impor
   assert.ok(STORAGE_KEYS.includes('popupView'), 'popupView must round-trip through config export/import');
 });
 
+// @lat: [[quotes#Settings migration and backups]]
+test('quote settings survive legacy imports while weather data is neither imported nor exported', async () => {
+  const quotePreferences = { quoteSource: 'custom', quoteCategory: 'poetry', customQuotes: 'Keep going. | Notes' };
+  const legacy = { ...quotePreferences, city: { name: 'Shanghai', latitude: 31.23, longitude: 121.47 }, weatherEnabled: true };
+  await withMockStorage({ deskEnvironmentPreferences: legacy, deskWeatherCache: { private: 'cache' } }, async store => {
+    const json = await exportConfig();
+    const data = JSON.parse(json);
+    assert.deepEqual(data.quotePreferences, quotePreferences);
+    assert.equal('deskEnvironmentPreferences' in data, false);
+    assert.equal('deskWeatherCache' in data, false);
+    assert.equal(json.includes('Shanghai'), false);
+    await importConfig(JSON.stringify({ deskEnvironmentPreferences: legacy }));
+    assert.deepEqual(store.quotePreferences, quotePreferences);
+    assert.equal('deskEnvironmentPreferences' in store, false);
+    assert.equal('deskWeatherCache' in store, false);
+    await importConfig(JSON.stringify({ quotePreferences: null }));
+    assert.equal(store.quotePreferences, null);
+    await importConfig(json);
+    assert.deepEqual(store.quotePreferences, quotePreferences);
+    await assert.rejects(importConfig(JSON.stringify({ quotePreferences: [] })), /invalid value/);
+    await assert.rejects(importConfig(JSON.stringify({ deskEnvironmentPreferences: [] })), /invalid value/);
+    assert.deepEqual(store.quotePreferences, quotePreferences);
+  });
+});
+
+// @lat: [[bookmarks#Preference backups]]
+test('bookmark home choices round-trip without exporting or rewriting native bookmarks', async () => {
+  const bookmarkPreferences = { homeIds: ['native-id-2', 'native-id-1'] };
+  await withMockStorage({ bookmarkPreferences }, async (store) => {
+    const json = await exportConfig();
+    assert.deepEqual(JSON.parse(json).bookmarkPreferences, bookmarkPreferences);
+    assert.equal('bookmarks' in JSON.parse(json), false);
+    await importConfig(JSON.stringify({ version: CONFIG_VERSION, bookmarkPreferences: { homeIds: [] } }));
+    assert.deepEqual(store.bookmarkPreferences, { homeIds: [] });
+    await importConfig(json);
+    assert.deepEqual(store.bookmarkPreferences, bookmarkPreferences);
+    await assert.rejects(importConfig(JSON.stringify({ bookmarkPreferences: { homeIds: [123] } })), /invalid value/);
+    assert.deepEqual(store.bookmarkPreferences, bookmarkPreferences);
+    await importConfig(JSON.stringify({ bookmarkPreferences: null }));
+    assert.equal(store.bookmarkPreferences, null);
+  });
+});
+
 test('exportConfig returns the complete versioned configuration with custom icons', async () => {
   const initial = {
     themePreferences: { mode: 'dark', paletteId: 'sage' },
@@ -177,6 +220,8 @@ test('importConfig writes the complete configuration to storage', async () => {
     importedChromeSessionGroups: { entries: [] },
     deferredTriggerPosition: { top: null },
     popupView: 'tabs',
+    bookmarkPreferences: { homeIds: ['bookmark-1'] },
+    quotePreferences: { quoteSource: 'custom', quoteCategory: 'all', customQuotes: 'Hello | Notes' },
   };
   const jsonString = JSON.stringify(incoming);
 

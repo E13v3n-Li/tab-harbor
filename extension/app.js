@@ -25,11 +25,15 @@ async function initializeApp() {
     await appI18nReady;
   }
 
+  if (globalThis.TabHarborQuotes?.ready) await globalThis.TabHarborQuotes.ready;
   await appMountDashboardRuntime();
 
   // External typography must never delay local shortcuts or the empty state.
   const optionalFonts = document.getElementById('optionalFonts');
   if (optionalFonts) optionalFonts.media = 'all';
+
+  await globalThis.TabHarborBookmarks?.mount?.();
+  await globalThis.TabHarborQuotes?.mount?.();
 }
 
 initializeApp();

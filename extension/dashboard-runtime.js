@@ -901,10 +901,12 @@ function setHitokotoContent(textEl, fromEl, data) {
 }
 
 function renderCachedHitokoto(textEl, fromEl) {
+  if (globalThis.TabHarborQuotes) return globalThis.TabHarborQuotes.renderCachedQuote();
   return setHitokotoContent(textEl, fromEl, getHitokotoCache()[0]);
 }
 
 function refreshHitokotoInBackground(textEl, fromEl) {
+  if (globalThis.TabHarborQuotes) { void globalThis.TabHarborQuotes.refreshQuote(true); return; }
   fetchHitokoto().then(data => {
     if (typeof themePreferences !== 'undefined' && themePreferences.hitokotoEnabled === false) return;
     const entry = addHitokotoToCache(data);
@@ -917,6 +919,7 @@ function refreshHitokotoInBackground(textEl, fromEl) {
 }
 
 function warmHitokotoCacheInBackground() {
+  if (globalThis.TabHarborQuotes) { void globalThis.TabHarborQuotes.refreshQuote(); return; }
   fetchHitokoto().then(data => {
     if (typeof themePreferences !== 'undefined' && themePreferences.hitokotoEnabled === false) return;
     addHitokotoToCache(data);
@@ -3739,8 +3742,8 @@ async function focusTab(url, tabId = null) {
 /**
  * normalizeNewTabUrlForComparison(url)
  *
- * The focus-redirect appends `?focus=1` to the new-tab page URL (see
- * focus-redirect.js). A Tab Harbor new-tab page may therefore appear with or
+ * Older versions appended `?focus=1` to the new-tab page URL. Restored
+ * Tab Harbor new-tab pages may therefore still appear with or
  * without that query across different tabs/windows. Strip query + hash so the
  * comparison identifies the page regardless of the focus parameter.
  */
@@ -5197,6 +5200,9 @@ function renderWorkspaceThemeTools() {
         </div>
         <div class="theme-menu-panel" id="themeMenuFeaturesPanel" role="tabpanel" aria-labelledby="themeMenuFeaturesTab" data-theme-menu-panel="features" hidden>
           <div class="theme-menu-section">
+            <button class="theme-menu-action is-secondary" type="button" data-quote-action="settings" aria-haspopup="dialog" aria-controls="quoteSettingsDialog">${runtimeT ? runtimeT('deskSettingsTitle') : 'Quote settings'}</button>
+          </div>
+          <div class="theme-menu-section">
             <label class="theme-menu-toggle-label theme-menu-toggle-button-row">
               <button class="theme-toggle-switch ${chromeTabGroupsEnabled ? 'is-active' : ''}" type="button" data-action="toggle-chrome-tab-groups" aria-pressed="${chromeTabGroupsEnabled ? 'true' : 'false'}" aria-label="${runtimeT ? runtimeT('chromeTabGroupsLabel') : 'Chrome tab groups'}"></button>
               <span class="theme-menu-label theme-menu-toggle-text">${runtimeT ? runtimeT('chromeTabGroupsLabel') : 'Chrome tab groups'}</span>
@@ -6153,12 +6159,6 @@ document.addEventListener('click', async (e) => {
   if (action === 'toggle-auto-focus-search') {
     const nextEnabled = !(typeof themePreferences !== 'undefined' && themePreferences.autoFocusSearchEnabled);
     await saveThemePreferences({ autoFocusSearchEnabled: nextEnabled });
-    // Mirror the toggle into localStorage so focus-redirect.js (the first
-    // <head> script, which runs before chrome.storage is readable) can decide
-    // synchronously whether to self-navigate. '0' = off.
-    try {
-      localStorage.setItem('tabHarborAutoFocusSearch', nextEnabled ? '1' : '0');
-    } catch { /* ignore */ }
     const toggleSwitch = document.querySelector('[data-action="toggle-auto-focus-search"]');
     if (toggleSwitch) {
       toggleSwitch.classList.toggle('is-active', nextEnabled);
@@ -8051,12 +8051,6 @@ async function initializeDashboardRuntime() {
 
   // Search-field auto-focus + inline suggestions.
   const autoFocusEnabled = !(typeof themePreferences !== 'undefined' && themePreferences.autoFocusSearchEnabled === false);
-  // Mirror the toggle into localStorage so focus-redirect.js (head-first,
-  // runs before chrome.storage is readable) sees the persisted value on every
-  // load — not only when the user toggles it here. '0' = off.
-  try {
-    localStorage.setItem('tabHarborAutoFocusSearch', autoFocusEnabled ? '1' : '0');
-  } catch { /* ignore */ }
   setupSearchSuggestions();
   if (autoFocusEnabled) {
     focusSearchFieldOnForeground();

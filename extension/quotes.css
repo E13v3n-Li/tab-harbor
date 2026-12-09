@@ -1,0 +1,78 @@
+.quote-controls { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 5px; font-family: "Public Sans", sans-serif; }
+.quote-controls button {
+    min-height: 32px;
+    padding: 3px 0;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    font: inherit;
+    font-size: 11px;
+    color: color-mix(in srgb, var(--ink) 70%, var(--paper));
+    cursor: pointer;
+}
+.quote-controls button:hover { border-bottom-color: var(--workspace-accent); }
+.quote-status { flex-basis: 100%; font-size: 11px; }
+.quote-settings-dialog {
+    box-sizing: border-box;
+    width: min(640px, calc(100vw - 28px));
+    max-width: none;
+    max-height: calc(100dvh - 40px);
+    padding: 24px;
+    margin: auto;
+    border: 1px solid var(--warm-gray);
+    border-radius: 14px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: inherit;
+    box-shadow: 0 20px 70px var(--shadow);
+    overflow: auto;
+}
+.quote-settings-dialog::backdrop { background: color-mix(in srgb, var(--ink) 32%, transparent); }
+.quote-settings-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.quote-settings-header h2 { font-size: 22px; font-weight: 500; margin: 0; }
+.quote-settings-dialog fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.quote-settings-section { border-top: 1px solid var(--warm-gray); padding: 18px 0; }
+.quote-settings-section h3 { font-size: 15px; font-weight: 500; margin: 0 0 14px; }
+.quote-settings-dialog button {
+    min-height: 36px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--warm-gray);
+    border-radius: 7px;
+    padding: 7px 12px;
+    cursor: pointer;
+}
+.quote-settings-dialog button:hover { background: var(--theme-control-hover); }
+.quote-settings-dialog input:not([type="checkbox"]), .quote-settings-dialog select, .quote-settings-dialog textarea {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    min-height: 38px;
+    border: 1px solid var(--warm-gray);
+    border-radius: 7px;
+    background: var(--card-bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.6;
+    padding: 8px 10px;
+}
+.quote-settings-dialog textarea { resize: vertical; }
+.quote-checkbox { display: flex; align-items: flex-start; gap: 9px; margin: 10px 0; font-size: 13px; line-height: 1.7; }
+.quote-checkbox input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--workspace-accent); margin-top: 2px; }
+.quote-field { display: flex; flex-direction: column; gap: 7px; margin-top: 14px; font-size: 12px; }
+.quote-settings-hint { font-size: 12px; line-height: 1.7; color: color-mix(in srgb, var(--ink) 72%, var(--paper)); margin: 8px 0; overflow-wrap: anywhere; }
+.quote-settings-hint a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.quote-settings-error { font-size: 13px; color: var(--accent-rose); line-height: 1.6; }
+.quote-settings-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.quote-settings-dialog .quote-settings-save { color: var(--workspace-accent-contrast); background: var(--workspace-accent); border-color: var(--workspace-accent); }
+.quote-controls button:focus-visible, .quote-settings-dialog :focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: 3px; }
+.quote-settings-dialog button:disabled, .quote-controls button:disabled { opacity: .55; cursor: wait; }
+.quote-settings-dialog [hidden] { display: none !important; }
+.hitokoto-from { white-space: normal; }
+@media (max-width: 640px) {
+    .quote-settings-dialog { padding: 18px; max-height: calc(100dvh - 24px); }
+    .quote-settings-header h2 { font-size: 20px; }
+}

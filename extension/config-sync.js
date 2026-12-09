@@ -9,6 +9,10 @@
     normalizeSavedTabSessions: apiNormalizeSavedTabSessions,
   } = globalScope.TabHarborTabSessions || {};
 
+  const quoteModel = globalScope.TabHarborQuotesModel
+    || (typeof module !== 'undefined' && module.exports ? require('./quotes-model.js') : null);
+  const normalizeQuotePreferences = value => quoteModel.normalizePreferences(value);
+
   const CONFIG_VERSION = 1;
   const STORAGE_KEYS = [
     'themePreferences',
@@ -26,6 +30,8 @@
     'importedChromeSessionGroups',
     'deferredTriggerPosition',
     'popupView',
+    'bookmarkPreferences',
+    'quotePreferences',
   ];
 
   const STORAGE_DEFAULTS = {
@@ -44,6 +50,8 @@
     importedChromeSessionGroups: { entries: [] },
     deferredTriggerPosition: { top: null },
     popupView: 'shortcuts',
+    bookmarkPreferences: null,
+    quotePreferences: null,
   };
 
   function isValidConfigObject(value) {
@@ -68,7 +76,10 @@
   }
 
   async function exportConfig() {
-    const data = await chrome.storage.local.get(STORAGE_KEYS);
+    const data = await chrome.storage.local.get([...STORAGE_KEYS, 'deskEnvironmentPreferences']);
+    if (data.quotePreferences === undefined && isValidConfigObject(data.deskEnvironmentPreferences)) {
+      data.quotePreferences = normalizeQuotePreferences(data.deskEnvironmentPreferences);
+    }
     const config = {
       version: CONFIG_VERSION,
       exportedAt: new Date().toISOString(),
@@ -80,7 +91,8 @@
       // (a missing key would be skipped by the importer instead).
       const value = data[key];
       config[key] = value === undefined ? null
-        : (key === 'themePreferences' ? portableThemePreferences(value) : value);
+        : (key === 'themePreferences' ? portableThemePreferences(value)
+          : key === 'quotePreferences' && value !== null ? normalizeQuotePreferences(value) : value);
     }
     return JSON.stringify(config, null, 2);
   }
@@ -97,6 +109,7 @@
     if (key === 'quickShortcuts' || key === 'savedTabSessions' || key === 'todos' || key === 'savedTabSessionOrder') {
       return Array.isArray(value);
     }
+    if (key === 'bookmarkPreferences') return isValidConfigObject(value) && Array.isArray(value.homeIds) && value.homeIds.every(id => typeof id === 'string');
     if (key === 'languagePreference') return typeof value === 'string';
     if (key === 'popupView') return typeof value === 'string';
     if (key === 'chromeTabGroupsEnabled') return typeof value === 'boolean';
@@ -129,6 +142,7 @@
   function normalizeImportValue(key, value) {
     if (value === null || value === undefined) return getDefaultValue(key);
     if (key === 'themePreferences') return portableThemePreferences(value);
+    if (key === 'quotePreferences') return normalizeQuotePreferences(value);
     if (key === 'quickShortcuts') {
       return apiNormalizeQuickShortcuts ? apiNormalizeQuickShortcuts(value) : value;
     }
@@ -146,6 +160,13 @@
       throw new Error('Invalid file: not valid JSON');
     }
 
+    if (isValidConfigObject(parsed) && !('quotePreferences' in parsed) && 'deskEnvironmentPreferences' in parsed) {
+      if (!isValidImportValue('quotePreferences', parsed.deskEnvironmentPreferences)) {
+        throw new Error('Invalid config: legacy quote settings have an invalid value');
+      }
+      parsed = { ...parsed, quotePreferences: parsed.deskEnvironmentPreferences == null
+        ? null : normalizeQuotePreferences(parsed.deskEnvironmentPreferences) };
+    }
     validateImportData(parsed);
 
     const storagePayload = {};
@@ -162,7 +183,7 @@
     // exported by older builds. Never import it across devices; removing it
     // also prevents an old config from being mistaken for durable ownership.
     try {
-      await chrome.storage.local.remove?.('chromeTabGroupsMeta');
+      await chrome.storage.local.remove?.(['chromeTabGroupsMeta', 'deskEnvironmentPreferences', 'deskWeatherCache']);
     } catch {}
 
     return { importedKeys: Object.keys(storagePayload) };

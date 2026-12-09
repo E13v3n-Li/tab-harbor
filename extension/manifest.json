@@ -10,8 +10,10 @@
     "history",
     "clipboardRead",
     "tabGroups",
-    "favicon"
+    "favicon",
+    "bookmarks"
   ],
+  "host_permissions": ["https://v1.hitokoto.cn/*"],
   "chrome_url_overrides": { "newtab": "index.html" },
   "background": { "service_worker": "background.js" },
   "action": {
